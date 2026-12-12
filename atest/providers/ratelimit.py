@@ -1,7 +1,7 @@
 """Limite de uso (rate limit) dos provedores: fila de chamadas, pausa compartilhada e tempo de espera fora do vigia.
 
-- `RateGate`: uma por modelo. Limita quantas chamadas saem ao mesmo tempo e, quando uma recebe 429, segura todas até a
-  cota voltar (cada chamada tentando por conta própria só gastaria mais cota).
+- `RateGate`: uma por modelo. Quando uma chamada recebe 429, segura todas até a cota voltar (cada chamada tentando por
+  conta própria só gastaria mais cota). Opcionalmente limita quantas saem ao mesmo tempo (0 = sem limite).
 - `WaitClock`: mede quanto a chamada ficou parada esperando vaga ou cota. O vigia de `llm.run_with_deadline` desconta
   esse tempo: esperar a cota não é API travada.
 """
@@ -125,7 +125,8 @@ wait_clock: ContextVar[WaitClock | None] = ContextVar("atest_wait_clock", defaul
 
 # --------------------------------------------------------------------------- fila por modelo
 class RateGate:
-    """Fila de um modelo: no máximo `max_concurrent` chamadas ao mesmo tempo, e nenhuma durante a pausa por cota."""
+    """Fila de um modelo: nenhuma chamada durante a pausa por cota e, se `max_concurrent` > 0, no máximo essa
+    quantidade ao mesmo tempo (0 = sem limite: fora da pausa, as chamadas saem como se a fila não existisse)."""
 
     def __init__(self, max_concurrent: int):
         self.max_concurrent = max_concurrent
@@ -161,7 +162,9 @@ class RateGate:
                 if clock.abandoned:
                     raise ProviderError(f"[{task}] chamada abandonada", transient=True)
                 pause = self._blocked_until - time.monotonic()
-                if pause <= 0 and self._running < self.max_concurrent:
+                if pause <= 0 and (
+                    not self.max_concurrent or self._running < self.max_concurrent
+                ):
                     self._running += 1
                     return
                 # acorda quando uma vaga abre, quando a pausa termina ou, no máximo, a cada 5 s

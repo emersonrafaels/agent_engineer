@@ -422,14 +422,6 @@ class BatchClient(ProviderClient):
             target=self._coordinate, name="coordenador-lote", daemon=True
         ).start()
 
-    def sends_batch(self, model: str) -> bool:
-        """True se as chamadas deste modelo vão em lote; False se o provedor não tem lote nativo (saem síncronas)."""
-        prov = providers.split_model(model, self.cfg.llm.default_provider)[0]
-        try:
-            return self.provider(prov).supports_batch
-        except Exception:  # SDK ou credencial ausente: o erro aparece em cada chamada, não derruba a execução
-            return False
-
     def register_pipeline(self) -> None:
         """Avisa que um pipeline começou (o coordenador espera todos antes de fechar uma rodada)."""
         with self._cond:
@@ -760,12 +752,7 @@ class LlmSession:
         # limite pelo tamanho do pedido; o vigia dá uma nova tentativa de folga e não vale no envio em lote (que leva horas)
         limit = call_timeout(self.cfg, images, docs, max_tokens)
         deadline = 2 * limit + min(15, limit)
-        batched = (
-            self.client.sends_batch(model)
-            if isinstance(self.client, BatchClient)
-            else self.client.via_batch
-        )
-        watched = not self.client.simulated and not batched
+        watched = not self.client.simulated and not self.client.via_batch
         stalled = (
             max(3, int(0.6 * deadline / beat) + 1) if beat > 0 else 3
         )  # "possível travamento" perto do limite, não antes

@@ -11,7 +11,7 @@ Opções em [default.llm.provider_options.iara] (settings.toml):
   ou "prompt" (sem response_format, só o schema no prompt) — use os dois últimos se o backend recusar o primeiro
 - pdf_mode: "file" (envia o PDF como arquivo) ou "text" (extrai o texto localmente com pypdf)
 - enable_polling: repassado à IARA (aguarda a resposta quando a inferência é enfileirada)
-- max_concurrent: chamadas ao mesmo tempo por modelo, somando todos os chamados e execuções do processo
+- max_concurrent: chamadas ao mesmo tempo por modelo, somando todos os chamados e execuções do processo (0 = sem limite)
 - rate_limit_max_wait_s: quanto cada chamada espera, somando as tentativas, quando a IARA recusa por limite de uso (429)
 - models: catálogo {backend: [modelos]}; define o backend de cada modelo e as opções do painel
 - text_only: modelos do catálogo que não leem imagem (recusados com erro claro em tarefas com anexos)
@@ -625,7 +625,7 @@ class IaraProvider(Provider):
         enable_polling: bool = True,
         models: dict[str, list[str]] | None = None,
         text_only: list[str] | None = None,
-        max_concurrent: int = 2,
+        max_concurrent: int = 0,
         rate_limit_max_wait_s: float = 300,
     ):
         if json_mode not in JSON_MODES:
@@ -636,8 +636,8 @@ class IaraProvider(Provider):
             raise ValueError(
                 f"iara.pdf_mode inválido: {pdf_mode!r} (use {', '.join(PDF_MODES)})"
             )
-        if max_concurrent < 1:
-            raise ValueError("iara.max_concurrent precisa ser pelo menos 1")
+        if max_concurrent < 0:
+            raise ValueError("iara.max_concurrent não pode ser negativo (0 = sem limite)")
         self.timeout_s = timeout_s
         self.max_retries = max_retries
         self.environment = environment
@@ -653,8 +653,6 @@ class IaraProvider(Provider):
         self.rate_limit_max_wait_s = rate_limit_max_wait_s
         self._gates: dict[tuple[str, str], RateGate] = {}
         self._gates_lock = threading.Lock()
-        # (modelo, schema) → quantas vezes seguidas json_schema voltou fora do formato e qual modo resolveu
-        self._schema_misses: dict[tuple[str, str], tuple[int, str]] = {}
         self._injected = client
         self._clients: dict[str, Any] = {}
 
@@ -738,7 +736,7 @@ class IaraProvider(Provider):
                             raise ProviderError(
                                 f"[{task}] a IARA recusou por limite de uso (rate limit) do modelo {model}, mesmo após "
                                 f"{waited:.0f} s de espera. Tente de novo em alguns minutos; se repetir, peça mais cota "
-                                f"ou reduza max_concurrent. Detalhe: {type(e).__name__}: {e}",
+                                f"ou limite max_concurrent (ex.: 2). Detalhe: {type(e).__name__}: {e}",
                                 transient=True,
                                 rate_limited=True,
                             ) from e
@@ -785,11 +783,6 @@ class IaraProvider(Provider):
         modes = [self.json_mode] + (
             ["json_object"] if self.json_mode == "json_schema" else []
         )
-        # o mesmo schema já falhou 2 vezes seguidas neste modelo: começa pelo modo que resolveu, em vez de pagar duas chamadas
-        key = (model, output.__name__)
-        misses, solved_by = self._schema_misses.get(key, (0, ""))
-        if self.json_mode == "json_schema" and misses >= 2:
-            modes = [solved_by, "json_schema"]
         bad: _BadOutput | None = None
         for i, mode in enumerate(modes):
             try:
@@ -804,13 +797,7 @@ class IaraProvider(Provider):
                     backend, self._kwargs(req, model, output, mode), req.task
                 )
             try:
-                result = self._read(resp, req, output, model, backend)
-                if modes[0] == "json_schema":
-                    if bad is not None:
-                        self._schema_misses[key] = (misses + 1, mode)
-                    else:  # falha isolada: só conta se for seguida
-                        self._schema_misses.pop(key, None)
-                return result
+                return self._read(resp, req, output, model, backend)
             except _BadOutput as e:
                 bad = e
                 if i + 1 < len(modes):

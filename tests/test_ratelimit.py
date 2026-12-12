@@ -8,9 +8,7 @@ from types import SimpleNamespace
 import pytest
 from pydantic import BaseModel
 
-from atest.batch import BatchRunner, ComponentFactory
-from atest.config import BatchMode, Mode
-from atest.llm import BatchClient, LlmTimeout, run_with_deadline
+from atest.llm import LlmTimeout, run_with_deadline
 from atest.photos import PhotoStage
 from atest.providers import ProviderError, Request, TextPart, iara
 from atest.providers.iara import IaraProvider
@@ -83,7 +81,7 @@ def test_default_budget_outlives_a_one_minute_quota(monkeypatch):
 
 
 def test_parallel_calls_share_the_queue_and_the_quota(monkeypatch):
-    """12 chamados de uma vez contra uma cota de 4 chamadas por janela: todos terminam e ninguém passa de 2 ao mesmo tempo."""
+    """12 chamados de uma vez contra uma cota de 4 chamadas por janela: todos terminam, e max_concurrent = 2 é respeitado."""
     monkeypatch.setattr(iara, "rate_limit_delay", lambda e, n: 0.1)
     lock, running, peak, refused = threading.Lock(), [0], [0], [0]
     window = [time.monotonic(), 0]
@@ -103,7 +101,7 @@ def test_parallel_calls_share_the_queue_and_the_quota(monkeypatch):
             running[0] -= 1
         return completion()
 
-    p = IaraProvider(client=sdk(create))
+    p = IaraProvider(client=sdk(create), max_concurrent=2)
     with ThreadPoolExecutor(12) as pool:
         out = list(pool.map(lambda _: p.generate(request(), Output).obj.response, range(12)))
     assert out == ["ok"] * 12 and peak[0] == 2
@@ -160,19 +158,6 @@ def test_hung_call_returns_its_slot():
     assert gate._running == 0  # a chamada presa, ao terminar, não devolve a vaga de novo
 
 
-def test_schema_that_keeps_failing_stops_costing_two_calls():
-    modes = []
-
-    def create(**kw):
-        modes.append(kw["response_format"]["type"])
-        return completion("{}" if modes[-1] == "json_schema" else OK)
-
-    p = IaraProvider(client=sdk(create))
-    for _ in range(4):
-        p.generate(request(), Output)
-    assert modes == ["json_schema", "json_object"] * 2 + ["json_object"] * 2
-
-
 def test_stages_do_not_repeat_a_call_without_quota(cfg, ref, monkeypatch):
     monkeypatch.setattr("atest.photos.attachment_parts", lambda a, side: [])
     monkeypatch.setattr("atest.photos.ScopeStage.describe", staticmethod(lambda s: ""))
@@ -193,31 +178,35 @@ def test_stages_do_not_repeat_a_call_without_quota(cfg, ref, monkeypatch):
     assert len(calls) == 1
 
 
-def test_batch_mode_without_native_batch_keeps_the_normal_parallelism(cfg, demo):
-    """No modo Lote com a IARA saía uma thread por chamado, todas chamando ao mesmo tempo."""
-    c = cfg.with_overrides(
-        **{
-            "execution.mode": Mode.API,
-            "batch.kind": BatchMode.BATCH,
-            "pipeline.parallel": 3,
-            "models.main": "iara:gpt-4.1",
-            "models.fast": "iara:gpt-4.1",
-        }
-    )
-    client = BatchClient(c, {"iara": IaraProvider(client=sdk(None))})
-    assert not client.sends_batch("iara:gpt-4.1")
+def test_without_refusals_calls_go_out_as_before():
+    """Sem 429 e sem max_concurrent, nada espera: 12 chamadas simultâneas saem todas juntas, como antes da fila."""
     lock, running, peak = threading.Lock(), [0], [0]
+    barrier = threading.Barrier(12, timeout=5)
 
-    def analyze(*_):
+    def create(**_):
         with lock:
             running[0] += 1
             peak[0] = max(peak[0], running[0])
-        time.sleep(0.05)
+        barrier.wait()  # só passa se as 12 estiverem dentro ao mesmo tempo
         with lock:
             running[0] -= 1
-        raise RuntimeError("basta contar")
+        return completion()
 
-    orchestrator = ComponentFactory(c).orchestrator(client)
-    orchestrator.analyze = analyze
-    BatchRunner(c, orchestrator).run(demo)
-    assert peak[0] == 3
+    p = IaraProvider(client=sdk(create))
+    with ThreadPoolExecutor(12) as pool:
+        list(pool.map(lambda _: p.generate(request(), Output), range(12)))
+    assert peak[0] == 12
+
+
+def test_json_mode_fallback_unchanged():
+    """Toda resposta fora do formato em json_schema ainda é refeita em json_object, como antes."""
+    modes = []
+
+    def create(**kw):
+        modes.append(kw["response_format"]["type"])
+        return completion("{}" if modes[-1] == "json_schema" else OK)
+
+    p = IaraProvider(client=sdk(create))
+    for _ in range(3):
+        p.generate(request(), Output)
+    assert modes == ["json_schema", "json_object"] * 3
