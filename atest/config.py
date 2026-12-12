@@ -20,7 +20,7 @@ from typing import Any, Literal
 from dynaconf import Dynaconf, Validator
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .domain import AttachmentCategory, Catalog, Rubric
+from .domain import AttachmentCategory, Catalog, Rubric, set_catalog_loader
 
 ROOT = Path(__file__).resolve().parent.parent
 DIR_CONFIG = ROOT / "config"
@@ -732,3 +732,7 @@ def api_available(cfg: Settings | None = None) -> bool:
     if cfg is None:
         return bool(os.getenv("ANTHROPIC_API_KEY"))
     return not missing_keys(cfg)
+
+
+# O domínio pega o cadastro dos arquivos de configuração por este carregador (ele não importa a configuração).
+set_catalog_loader(lambda: load_settings().catalog)

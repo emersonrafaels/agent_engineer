@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from datetime import date, datetime
 from enum import StrEnum
 from pathlib import Path
@@ -132,6 +133,16 @@ class Catalog(DomainModel):
 
 
 _CATALOG: Catalog | None = None
+_catalog_loader: Callable[[], Catalog] | None = None
+
+
+def set_catalog_loader(loader: Callable[[], Catalog]) -> None:
+    """Define de onde vem o cadastro quando nenhum foi definido com `use_catalog` (a configuração registra o seu).
+
+    O domínio não conhece a configuração: quem carrega os arquivos (atest.config) registra o carregador.
+    """
+    global _catalog_loader
+    _catalog_loader = loader
 
 
 def use_catalog(catalog: Catalog) -> None:
@@ -141,12 +152,12 @@ def use_catalog(catalog: Catalog) -> None:
 
 
 def current_catalog() -> Catalog:
-    """Cadastro em uso; sem um definido, o dos arquivos de configuração."""
+    """Cadastro em uso; sem um definido, o do carregador registrado (o dos arquivos de configuração)."""
     global _CATALOG
     if _CATALOG is None:
-        from .config import load_settings  # import tardio: config depende deste módulo
-
-        _CATALOG = load_settings().catalog
+        if _catalog_loader is None:
+            raise RuntimeError("cadastro não definido: importe atest.config (ou chame use_catalog) antes de usá-lo")
+        _CATALOG = _catalog_loader()
     return _CATALOG
 
 
