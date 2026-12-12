@@ -166,3 +166,30 @@ def test_cache_key_is_stable():
         effort="low",
     )
     assert r.key(ScopeReading, "anthropic") == "12d51355bec4db8f984f21af9236d3e3e873a16629d4f568d92c0c9fba9a724a"
+
+
+def _legacy_modules() -> dict[str, Path]:
+    """Caminhos antigos mantidos para compatibilidade (atalhos e fachadas em atest/*.py e atest/providers)."""
+    out = {}
+    for path in [*(ROOT / "atest").glob("*.py"), *(ROOT / "atest" / "providers").glob("*.py")]:
+        text = path.read_text(encoding="utf-8")
+        if "sys.modules[__name__] = _m" in text or text.lstrip('"').startswith(("Atalho", "Pacote de compatibilidade")):
+            out[_module_name(path)] = path
+    if (ROOT / "atest" / "providers" / "__init__.py").exists():
+        out["atest.providers"] = ROOT / "atest" / "providers" / "__init__.py"
+    return out
+
+
+def test_code_does_not_import_legacy_paths():
+    """Dentro de atest/ (e no main.py) o código importa pelo caminho novo; os atalhos ficam só para quem é de fora
+    (testes antigos, gerador, exemplos)."""
+    legacy = _legacy_modules()
+    assert "atest.config" in legacy and "atest.photos" in legacy
+    found = []
+    for path in [*_files(), ROOT / "main.py"]:
+        if path in legacy.values() or path.is_relative_to(LIBS):
+            continue
+        for name in _imports(path):
+            if name in legacy:
+                found.append(f"  {path.relative_to(ROOT)} -> {name}")
+    assert not found, "imports pelo caminho antigo:\n" + "\n".join(sorted(found))

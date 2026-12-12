@@ -795,11 +795,11 @@
       "kind": "card",
       "w": 220,
       "h": 60,
-      "stepDesc": "O **worker** em ECS Fargate consome a fila, **escala pela profundidade** e roda o mesmo pacote `atest` (BatchRunner + Orchestrator).",
+      "stepDesc": "O **worker** em ECS Fargate consome a fila, **escala pela profundidade** e roda o mesmo pacote `atest` (BatchRunner + Orchestrator), montado pelo `atest/bootstrap.py`: a fila entra como mais um adaptador de entrada do hexágono, sem mudar a aplicação.",
       "meta": [
         {
           "k": "Imagem",
-          "v": "pacote atest (ECR)"
+          "v": "pacote atest + libs/*/src (obslog, llm_gateway, imaging) (ECR)"
         },
         {
           "k": "Escala",
@@ -814,18 +814,18 @@
       "x": 990,
       "y": 315,
       "label": "Orchestrator",
-      "sub": "7 etapas em ordem • modo sombra",
+      "sub": "10 etapas em ordem • modo sombra",
       "style": {
         "badge": "9"
       },
       "kind": "card",
       "w": 220,
       "h": 60,
-      "stepDesc": "O **Orchestrator** roda as **7 etapas** do código em ordem, em **modo sombra** no MVP: o parecer não altera status.",
+      "stepDesc": "O **Orchestrator** (camada de aplicação) roda as **10 etapas** do código em ordem, em **modo sombra** no MVP: o parecer não altera status. As etapas falam com S3, planilhas e contratos só pelas portas (`atest/application/ports.py`).",
       "meta": [
         {
           "k": "Etapas",
-          "v": "checklist · escopo · orçamento · fotos · documentos · score · parecer"
+          "v": "checklist · escopo · chamados da agência · orçamento · contrato · fotos · documentos · coerência · score · parecer"
         }
       ],
       "parent": "st_orq"

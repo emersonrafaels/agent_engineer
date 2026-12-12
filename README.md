@@ -23,7 +23,7 @@ Sem argumentos, o que `main.py` faz vem de `config/settings.toml` (`[default.exe
 
 ### Estilo Lambda: um chamado por evento
 
-`main.lambda_handler(event, context)` recebe um chamado, roda o pipeline e devolve o parecer em JSON, sem gravar no banco nem em `output/runs/` (código em `atest/handler.py`). Na AWS Lambda, configure o handler como `main.lambda_handler`. Para rodar localmente:
+`main.lambda_handler(event, context)` recebe um chamado, roda o pipeline e devolve o parecer em JSON, sem gravar no banco nem em `output/runs/` (código em `atest/adapters/inbound/lambda_handler.py`). Na AWS Lambda, configure o handler como `main.lambda_handler`. Para rodar localmente:
 
 ```bash
 python main.py --ticket 00534519        # chamado que já está em data/tickets/
@@ -54,27 +54,53 @@ Outros comandos:
 ## Padrões de código
 
 - **Código em inglês** (módulos, classes, funções, variáveis, campos, chaves de configuração, colunas do banco, rotas da API, valores de enum). **Comentários, docstrings, prompts, mensagens e textos de tela em português do Brasil.**
-- Os prompts (`config/prompts.toml`) e as descrições dos campos das saídas estruturadas (`atest/llm_schemas.py`) são instruções ao modelo e ficam em português; quando citam um campo ou valor do esquema, usam o nome em inglês (ex.: `vague_scope`, `"yes"`/`"no"`).
+- Os prompts (`config/prompts.toml`) e as descrições dos campos das saídas estruturadas (`atest/domain/llm_schemas.py`) são instruções ao modelo e ficam em português; quando citam um campo ou valor do esquema, usam o nome em inglês (ex.: `vague_scope`, `"yes"`/`"no"`).
 - O contrato com quem preenche o orçamento continua em português: abas `Chamado`/`Itens`, tabelas `tbChamado`/`tbItens` e os rótulos das colunas.
 - PEP 8 com `ruff` (`ruff check` e `ruff format`, configuração em `pyproject.toml`); tipagem em todo o código; Pydantic v2 nos modelos de domínio, configuração e saídas do modelo.
-- Orientação a objetos onde há estado ou variação de comportamento (veja **Arquitetura**); funções puras para utilitários pequenos (`formatting.py`, hashing de imagens).
+- Orientação a objetos onde há estado ou variação de comportamento (veja **Arquitetura**); funções puras para utilitários pequenos (`atest/domain/formatting.py`, a lib `imaging`).
 
 ## Arquitetura
 
+Hexagonal (portas e adaptadores), com as capacidades genéricas em pacotes reutilizáveis:
+
 ```
-Application (main.py)
- └─ BatchRunner ─── ComponentFactory ─→ LlmClient (ProviderClient | BatchClient | SimulatedClient)
-     │                                → PhotoIndex (hashes do histórico, com HashCache)
-     │                                → Orchestrator
-     ├─ Orchestrator ─ AnalysisContext (estado de um chamado)
-     │   └─ AnalysisStage (ABC), em ordem:
-     │       ChecklistStage → ScopeStage → RelatedTicketsStage → QuoteStage → PhotoStage → DocumentStage
-     │       → ScoringStage → AssessmentStage
-     │       (cada etapa recebe Settings, References e ScoreCalculator; o checklist pode encerrar a análise)
-     ├─ RunOutputWriter (output/runs/<id>/)
-     ├─ GroundTruthEvaluator + ValidationReporter (métricas e portão de qualidade)
-     └─ Database (SQLite)
+                 ┌──────────────────────── adapters/inbound ────────────────────────┐
+                 │  cli.py (main.py)   lambda_handler.py   http/ (FastAPI do painel) │
+                 └───────────────────────────────┬──────────────────────────────────┘
+                                                 │ bootstrap.py (composition root)
+                 ┌────────────────────────── application ───────────────────────────┐
+                 │  BatchRunner · ValidationReporter · Backtest · Orchestrator       │
+                 │  stages/: Checklist → Escopo → Chamados da agência → Orçamento    │
+                 │           → Contrato → Fotos → Documentos → Coerência → Score     │
+                 │           → Parecer        LlmSession · telemetria · settings     │
+                 │  ports.py: TicketSource · MediaPort · PhotoIndexPort ·            │
+                 │            ContractRepository · TicketRepository · RunStore       │
+                 │  ┌─────────────────────────── domain ──────────────────────────┐  │
+                 │  │ modelos (Ticket, Quote, Finding, Assessment), régua (score), │  │
+                 │  │ schemas das saídas do LLM, textos — só stdlib + pydantic     │  │
+                 │  └──────────────────────────────────────────────────────────────┘  │
+                 └───────────────────────────────┬──────────────────────────────────┘
+                 ┌──────────────────────── adapters/outbound ───────────────────────┐
+                 │ repository (pastas + Excel) · sqlite_store · attachments/media ·  │
+                 │ photo_index · contracts_fs · config_loader (Dynaconf) · llm ·     │
+                 │ simulated_llm · telemetry (texto em português) · planilhas        │
+                 └──────────────────────────────────────────────────────────────────┘
+libs/ (reutilizáveis, nunca importam atest): obslog (logs) · llm_gateway (provedores, cache, lote) · imaging (fotos)
 ```
+
+- **Regra de dependência**, verificada por `tests/test_architecture.py`: o domínio só importa stdlib e pydantic; a
+  aplicação só importa o domínio, ela mesma, `obslog`, `llm_gateway.contract` e `llm_gateway.deadline`; as libs
+  nunca importam `atest`; e nenhum código de `atest/` importa pelos caminhos antigos.
+- **Portas**: as etapas recebem `StagePorts` (chamados e orçamentos, anexos, contratos) e a etapa de fotos um
+  `PhotoIndexPort`. Nos testes, basta passar outro objeto com os mesmos métodos (veja a fixture `fake_ports`).
+- **Composition root**: `atest/bootstrap.py` (`ComponentFactory`) monta o cliente de LLM (simulado, síncrono ou
+  Message Batches), o índice de fotos e o orquestrador. Quem monta uma etapa ou um caso de uso sem passar portas
+  recebe os adaptadores de arquivo (`register_defaults`, chamado sob demanda pelo carregador da configuração).
+- **Caminhos antigos** (`atest.config`, `atest.photos`, `atest.providers`...) continuam funcionando como atalhos
+  para o módulo novo, para os testes, o gerador e scripts de fora.
+- **Reuso em outro projeto**: `pip install "git+<repo>#subdirectory=libs/llm_gateway"` (idem `obslog`, `imaging`).
+  Neste repositório as libs não precisam ser instaladas: `atest/__init__.py` põe `libs/*/src` no caminho de import.
+  No pacote da Lambda, inclua `libs/*/src` junto com `atest/`.
 
 Trocar, remover ou acrescentar uma etapa é passar outra lista em `Orchestrator(..., stages=[...])`. Toda etapa herda de `AnalysisStage` e implementa `run(ctx)`.
 
@@ -90,7 +116,7 @@ Trocar, remover ou acrescentar uma etapa é passar outra lista em `Orchestrator(
 | `config/.secrets.toml` | chaves de API e credenciais da IARA (fora do git) |
 | `config/settings.local.toml` | ajustes só desta máquina, ex.: usar a IARA dentro do Itaú (fora do git; modelo em `config/settings.itau.toml.example`) |
 
-Ambientes `[default]`, `[development]` e `[production]`, escolhidos por `ATEST_ENV`. Qualquer chave pode ser sobrescrita por variável de ambiente: `ATEST_MODELS__MAIN="openai:<modelo>"`, `ATEST_PIPELINE__PHASE=1`. Tudo é validado por Pydantic ao carregar (`atest/config.py`): erro de digitação no TOML falha na hora, não no meio de um lote.
+Ambientes `[default]`, `[development]` e `[production]`, escolhidos por `ATEST_ENV`. Qualquer chave pode ser sobrescrita por variável de ambiente: `ATEST_MODELS__MAIN="openai:<modelo>"`, `ATEST_PIPELINE__PHASE=1`. Tudo é validado por Pydantic ao carregar (`atest/application/settings.py`, lido por `atest/adapters/outbound/config_loader.py`): erro de digitação no TOML falha na hora, não no meio de um lote.
 
 ### O que o painel mostra (`[ui]`)
 
@@ -109,7 +135,7 @@ Ou pontualmente: `ATEST_UI__SECTIONS__SCENARIOS=false`. O portal (Configuração
 
 ## Trocar de LLM: Anthropic, OpenAI, Gemini ou IARA
 
-O pipeline não conhece nenhum SDK. Ele monta uma `Request` neutra (texto, imagens e PDFs como `TextPart`, `ImagePart`, `DocumentPart`) e pede uma saída Pydantic; cada provedor em `atest/providers/` traduz para a sua API de saída estruturada:
+O pipeline não conhece nenhum SDK. Ele monta uma `Request` neutra (texto, imagens e PDFs como `TextPart`, `ImagePart`, `DocumentPart`) e pede uma saída Pydantic; cada provedor em `libs/llm_gateway/src/llm_gateway/providers/` traduz para a sua API de saída estruturada:
 
 | Provedor | Saída estruturada | Lote assíncrono |
 |---|---|---|
@@ -196,7 +222,7 @@ O `Orchestrator` inteiro vira um único nó do grafo. Também passa a valer a pe
 ## Chamados da mesma agência (possível duplicidade)
 
 É comum a agência abrir mais de um chamado para o mesmo problema: pessoas diferentes, reabertura, pedido repetido por
-urgência, categoria escolhida diferente. Depois da leitura do escopo, a etapa `RelatedTicketsStage` (`atest/related.py`)
+urgência, categoria escolhida diferente. Depois da leitura do escopo, a etapa `RelatedTicketsStage` (`atest/application/stages/related.py`)
 compara o chamado com os outros da **mesma agência**: mesmo código ou, quando um dos dois não tem código, mesmo nome
 normalizado (sem acento, "Ag.", "Agência", "Itaú" e pontuação).
 
@@ -225,7 +251,7 @@ são coincidência do gerador e o gabarito não conta com isso.
 - **Cenários**: acha chamados por tipo de problema (escopo mal preenchido, orçamento com vários erros, foto de outro ambiente, checklist incompleto...). Mostra o catálogo com um chamado por cenário e, para cada tipo, os chamados de todos os conjuntos cujo gabarito traz aquele problema. Um clique abre o chamado na Análise; **Selecionar** marca todos para analisar de uma vez. A mesma lista fica em [`docs/cenarios.md`](docs/cenarios.md). No topo, um filtro por **conjunto de dados** mostra o que esperar de cada conjunto; nos **Casos Itaú - Salesforce** (sem gabarito), um roteiro por chamado diz o resultado esperado, os apontamentos plantados, o que mostrar na tela, os chamados ligados e o último parecer. O roteiro fica em [`data/demo_guide.toml`](data/demo_guide.toml), editável à mão (um teste confere que cobre todos os chamados `casos`).
 - **Análise**: lista de chamados (filtro por conjunto e esteira; busca por nº do chamado — vários de uma vez —, agência, fornecedor ou texto; e, em **Filtros**, agência por nome ou código (418 = 0418), etapa, tipo, categoria, local, fornecedor, parecer — inclusive "possível duplicado" e "diferente do gabarito" —, impede abertura, valor orçado, data de abertura e fotos; os filtros ficam salvos no navegador), modo simulado ou API, régua Fase 1/2, síncrono ou batch. Abas: entrada do chamado, parecer (carimbo, notas, apontamentos, mensagem ao fornecedor, feedback), escopo, orçamento, fotos, documentos (transcrição por OCR, campos lidos e divergências com o chamado) e chamadas ao modelo; o botão **Exportar** fica ao lado: relatório em PDF (pela impressão do navegador) ou HTML, com o chamado, o parecer e as fotos, ou o parecer em JSON. **Novo chamado** envia a planilha (só os itens) e as fotos e documentos pela tela. Em **Novo chamado › Cadastrar em lote**, uma planilha-manifesto (modelo para baixar, com as abas Instruções e Listas) traz uma linha por chamado com os dados e os caminhos do Excel de orçamento (`planilha_orcamento`) e da pasta de fotos e documentos (`pasta_anexos`, opcional): a pessoa escolhe a pasta do lote no navegador (os arquivos sobem com o caminho relativo) e/ou informa uma pasta base no disco do servidor (`[panel] import_local_paths` / `import_roots`). Uma prévia valida cada linha (cadastro, arquivos, orçamento) antes de gravar; os ids saem em ordem de abertura. Colunas opcionais para backtest: `data_encerramento` e `decisao_real`.
 - **Validação**: roda um conjunto inteiro (ou uma amostra) e mostra a leitura de ciência de dados: portão de qualidade, acurácia com IC 95% por bootstrap, kappa de Cohen, F1 de "pegar problema", matriz de confusão, dispersão do score, precisão/cobertura/F1 por tipo de apontamento, acurácia por categoria, valor em questão, latência e custo p50/p95, e os casos divergentes.
-- **Validação › Backtest**: escolhe chamados (por lote importado, conjunto, esteira ou período de abertura) e os reanalisa em ordem de abertura, em ondas por dia: um chamado só começa quando os abertos antes dele terminaram. Opções: ordem cronológica (e mesmo dia em paralelo ou um a um), base de comparação da duplicidade e das fotos reaproveitadas (toda a base ou só os chamados do backtest + histórico) e situação na data ("segue aberto" pela data de encerramento, sem o modelo ver a situação de hoje). O relatório tem abas: **visão geral** (recomendações por mês, score — distribuição, notas por validação, confiança e erro contra o gabarito —, valor em questão, sobrepreço, duplicidades, fotos reaproveitadas, custo); **apontamentos** por tipo (chamados, travas, desconto médio, valor, precisão e cobertura contra o gabarito, quantos a decisão real também parou) com os textos de cada apontamento; **orçamento** (itens contra o preço de contrato/LPU, sobrepreço, quantidade acima do máximo, maiores valores em questão e erros de valor contra o gabarito); **recortes** por categoria, esteira e fornecedor; **concordância** (matrizes de confusão, kappa, precisão e cobertura das paradas); **operação** (chamadas, tokens, custo e tempo por tarefa e etapa, modelos usados); e a **linha do tempo**, em que cada chamado abre com apontamentos, itens, resumo e o que faltou ou sobrou contra o gabarito. **Comparar com** põe outra rodada lado a lado nos chamados em comum (ex.: o mesmo lote com dois modelos): indicadores A × B, tipos que mudaram e chamados com recomendação, apontamentos ou score diferentes. **Excel** baixa tudo em abas (Resumo, Chamados, Apontamentos, Itens do orçamento, Tipos de apontamento, recortes, Matrizes, Operação, Chamadas ao modelo e, com comparação, Comparação); **JSON** leva o relatório e os pareceres completos (`format: atest.backtest/1`). Rotas: `/api/runs/{id}/backtest`, `.../backtest/compare/{outra}` e `.../backtest/export?format=xlsx|json&compare=` (`atest/backtest.py`, `atest/backtest_export.py`).
+- **Validação › Backtest**: escolhe chamados (por lote importado, conjunto, esteira ou período de abertura) e os reanalisa em ordem de abertura, em ondas por dia: um chamado só começa quando os abertos antes dele terminaram. Opções: ordem cronológica (e mesmo dia em paralelo ou um a um), base de comparação da duplicidade e das fotos reaproveitadas (toda a base ou só os chamados do backtest + histórico) e situação na data ("segue aberto" pela data de encerramento, sem o modelo ver a situação de hoje). O relatório tem abas: **visão geral** (recomendações por mês, score — distribuição, notas por validação, confiança e erro contra o gabarito —, valor em questão, sobrepreço, duplicidades, fotos reaproveitadas, custo); **apontamentos** por tipo (chamados, travas, desconto médio, valor, precisão e cobertura contra o gabarito, quantos a decisão real também parou) com os textos de cada apontamento; **orçamento** (itens contra o preço de contrato/LPU, sobrepreço, quantidade acima do máximo, maiores valores em questão e erros de valor contra o gabarito); **recortes** por categoria, esteira e fornecedor; **concordância** (matrizes de confusão, kappa, precisão e cobertura das paradas); **operação** (chamadas, tokens, custo e tempo por tarefa e etapa, modelos usados); e a **linha do tempo**, em que cada chamado abre com apontamentos, itens, resumo e o que faltou ou sobrou contra o gabarito. **Comparar com** põe outra rodada lado a lado nos chamados em comum (ex.: o mesmo lote com dois modelos): indicadores A × B, tipos que mudaram e chamados com recomendação, apontamentos ou score diferentes. **Excel** baixa tudo em abas (Resumo, Chamados, Apontamentos, Itens do orçamento, Tipos de apontamento, recortes, Matrizes, Operação, Chamadas ao modelo e, com comparação, Comparação); **JSON** leva o relatório e os pareceres completos (`format: atest.backtest/1`). Rotas: `/api/runs/{id}/backtest`, `.../backtest/compare/{outra}` e `.../backtest/export?format=xlsx|json&compare=` (`atest/application/backtest.py`, `atest/adapters/outbound/backtest_export.py`).
 - **Operação**: histórico de execuções, custos e feedbacks.
 
 Front-end em React + TypeScript + Tailwind (Vite), em `panel/`. Para alterar: `cd panel && npm install && npm run dev` (proxy de `/api` para `:8000`); `npm run build` gera `panel/dist`, servido pelo FastAPI. Rotas da API: `/api/tickets`, `/api/scenarios`, `/api/runs`, `/api/assessments`, `/api/datasets`, `/api/validations`, `/api/backtests`, `/api/imports`, `/api/metrics`, `/api/spreadsheet-template` e, com login, `/api/admin/*`.
@@ -250,7 +276,7 @@ O **orçamento é sempre Excel**, com duas abas em formato Tabela: `Chamado`/`tb
 
 - **Cenários de teste** inclui os 13 casos do deck (`00…`) e variações, com gabarito escrito à mão.
 - **Validação** (80 chamados, `0100…`): 10 modelos de serviço × 8, com defeitos injetados por sorteio. O gabarito é calculado pela própria régua a partir dos defeitos.
-- **Cenários** (`0300…`): **um chamado por tipo de problema**, com os defeitos fixos em vez de sorteados (`generator/build_scenarios_dataset.py`). Se um defeito não puder ser aplicado, a geração falha, em vez de pular o defeito em silêncio. Um teste (`test_every_scenario_type_has_a_ticket_in_the_catalog`) garante que todo tipo de cenário de `atest/scenarios.py` tem pelo menos um chamado no catálogo.
+- **Cenários** (`0300…`): **um chamado por tipo de problema**, com os defeitos fixos em vez de sorteados (`generator/build_scenarios_dataset.py`). Se um defeito não puder ser aplicado, a geração falha, em vez de pular o defeito em silêncio. Um teste (`test_every_scenario_type_has_a_ticket_in_the_catalog`) garante que todo tipo de cenário de `atest/application/scenarios.py` tem pelo menos um chamado no catálogo.
 - **Casos Itaú - Salesforce** (`04…`, conjunto `casos`, sem gabarito: rodam no modo API): casos reconstituídos do Salesforce e casos fictícios no mesmo formato, cada um com um `LEIAME.txt` que diz o que o parecer deveria apontar. Os gerados por `python generator/build_salesforce_cases.py` testam os chamados da mesma agência e o reaproveitamento de foto:
 
   | Chamado | Agência | O que testa |
@@ -306,29 +332,35 @@ O conjunto Itaú usa outro **perfil** de fotos (`--profile itau`): pasta própri
 ## Estrutura do código
 
 ```
-main.py                  Application: painel, lote ou validação (sem argumentos; tudo vem do TOML)
-config/                  settings, rubric, checklists, prompts (TOML)
+main.py                    ponto de entrada (CLI e main.lambda_handler); o código fica em atest/adapters/inbound/cli.py
+config/                    settings, rubric, checklists, prompts (TOML)
+libs/
+  obslog/                  log estruturado (JSON e terminal), contexto, eventos, aviso de espera
+  llm_gateway/             contrato neutro (Request, Part, Provider), provedores (anthropic, openai, google, iara),
+                           registro, rate limit, vigia de tempo, cliente com cache em disco, contingência e lote
+  imaging/                 hashes perceptuais (reaproveitamento de foto), EXIF, JPEG para o modelo, fotos de PDF
 atest/
-  config.py              Dynaconf → Settings (Pydantic), assinatura, chaves por provedor
-  domain.py              domínio: Ticket, Quote, Rubric, Finding, Assessment, LlmCall...
-  llm_schemas.py         saídas estruturadas pedidas ao modelo (descrições em português)
-  providers/             Provider (ABC) + anthropic, openai, google, iara
-  llm.py                 ProviderClient (cache, contingência), BatchClient (lotes), LlmSession (roteamento, custo, rastro)
-  simulated.py           SimulatedClient: responde pelo gabarito, com ruído opcional
-  analysis.py            AnalysisContext e AnalysisStage (contrato das etapas)
-  checklist.py scope.py quote.py photos.py scoring.py assessment.py   as etapas
-  score.py               ScoreCalculator (régua: apontamentos → notas, score, recomendação, absorção)
-  scenarios.py           etiquetas de cenário de teste a partir do gabarito (aba Cenários, docs/cenarios.md)
-  demo_guide.py          guia de demonstração da aba Cenários (data/demo_guide.toml)
-  pipeline.py            Orchestrator de um chamado
-  batch.py               ComponentFactory, BatchRunner, RunOutputWriter
-  evaluation.py          GroundTruthEvaluator
-  validation.py          ValidationReporter, Stats, DatasetCatalog
-  database.py            Database (SQLite): execuções, pareceres, chamadas, feedbacks, validações
-  costs.py formatting.py observability.py spreadsheet.py repository.py attachments.py api.py
-panel/                   React + TS + Tailwind; dist/ compilado
-generator/               cenas, câmera, fotos reais, planilhas, casos de demonstração e de validação
-examples/                teste rápido de API e fluxo do copiloto em LangGraph
+  domain/                  models (Ticket, Quote, Rubric, Finding, Assessment, LlmCall...), score (régua),
+                           llm_schemas (saídas pedidas ao modelo), formatting (textos), tickets (chamado carregado)
+  application/
+    ports.py               portas (Protocols) e os adaptadores padrão (DEFAULTS)
+    settings.py            schema da configuração (Pydantic)
+    session.py             LlmSession: modelo por tarefa, tempo limite, custo e rastro das chamadas
+    analysis.py            AnalysisContext e AnalysisStage (contrato das etapas)
+    stages/                checklist, scope, related, quote, contracts, photos, documents, coherence, scoring, assessment
+    pipeline.py            Orchestrator de um chamado
+    batch.py               BatchRunner, RunOutputWriter
+    evaluation.py validation.py backtest.py scenarios.py costs.py telemetry.py
+  adapters/
+    inbound/               cli.py, lambda_handler.py, http/ (app, deps, schemas, run_manager, routes/ por grupo)
+    outbound/              repository (pastas e Excel), fs_tickets, media, attachments, photo_index, contracts_fs,
+                           sqlite_store, config_loader (Dynaconf), llm, simulated_llm, telemetry, admin_store,
+                           ticket_import, reference_sheet, catalog_reference, spreadsheet, backtest_export, demo_guide
+  bootstrap.py             composition root (ComponentFactory, register_defaults)
+  *.py, providers/         atalhos dos caminhos antigos
+panel/                     React + TS + Tailwind; dist/ compilado
+generator/                 cenas, câmera, fotos reais, planilhas, casos de demonstração e de validação
+examples/                  teste rápido de API e fluxo do copiloto em LangGraph
 tests/
 ```
 
