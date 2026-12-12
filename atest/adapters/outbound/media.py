@@ -7,8 +7,8 @@ from pathlib import Path
 
 from imaging import exif_date
 
-from ...attachments import attachment_parts
-from ...domain import Attachment
+from atest.adapters.outbound.attachments import attachment_parts
+from atest.domain import Attachment
 
 
 class FileMedia:

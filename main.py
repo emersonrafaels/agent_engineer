@@ -20,13 +20,14 @@ import json
 import sys
 from typing import Any
 
-from atest.batch import BatchRunner
+from atest.adapters.outbound.config_loader import load_settings, missing_keys
+from atest.adapters.outbound.telemetry import configure_logging
 from atest.admin import apply_saved_config
-from atest.config import Action, Mode, Settings, load_settings, missing_keys
+from atest.application.batch import BatchRunner
+from atest.application.settings import Action, Mode, Settings
 from atest.database import Database
 from atest.domain import Assessment
 from atest.handler import TicketHandler
-from atest.observability import configure_logging
 from atest.validation import DatasetCatalog
 
 

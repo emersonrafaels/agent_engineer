@@ -3,7 +3,8 @@
 Camadas (de dentro para fora):
 - `atest.domain`: modelos e regras puras. Só stdlib e pydantic.
 - `atest.application`: casos de uso, etapas e portas (Protocols). Não conhece adaptadores nem bibliotecas de
-  infraestrutura; das libs reutilizáveis, usa só `obslog` e o contrato neutro `llm_gateway.contract`.
+  infraestrutura; do projeto, importa só `atest.domain` e `atest.application`; das libs reutilizáveis, só `obslog`, o
+  contrato neutro `llm_gateway.contract` e o vigia de tempo `llm_gateway.deadline`.
 - `atest.adapters`: entrada (CLI, HTTP, Lambda) e saída (arquivos, SQLite, Excel, LLM). Podem importar tudo.
 - `libs/*` (obslog, llm_gateway, imaging): capacidades reutilizáveis em outros projetos. Nunca importam `atest`.
 
@@ -109,11 +110,11 @@ def _violation(layer: str, target: str) -> bool:
             return False
         return not target.startswith("atest.domain")
     if layer == "application":
-        if top in INFRA or target.startswith("atest.adapters") or target.startswith("atest.bootstrap"):
-            return True
-        if top == "llm_gateway":
-            return not target.startswith("llm_gateway.contract")
-        return top == "imaging"
+        if top == "atest":  # do próprio projeto, só o domínio e a aplicação
+            return not target.startswith(("atest.domain", "atest.application"))
+        if top == "llm_gateway":  # o contrato neutro e o vigia de tempo (stdlib); nunca cliente, cache ou SDK
+            return not target.startswith(("llm_gateway.contract", "llm_gateway.deadline"))
+        return top in INFRA or top == "imaging"
     return False
 
 

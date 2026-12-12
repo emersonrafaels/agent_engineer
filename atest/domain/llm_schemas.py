@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .models import AttachmentCategory, ItemClassification, Match, PhotoMoment
+from atest.domain.models import AttachmentCategory, ItemClassification, Match, PhotoMoment
 
 
 class LlmOutput(BaseModel):

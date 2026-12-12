@@ -10,8 +10,8 @@ from pathlib import Path
 
 from imaging import HashCache, Hashes, compute_hashes, detail_level, distance
 
-from ...domain import Rubric
-from ...repository import load_ticket
+from atest.adapters.outbound.repository import load_ticket
+from atest.domain import Rubric
 
 DEFAULT_CROPS = [0.02, 0.05, 0.1]
 

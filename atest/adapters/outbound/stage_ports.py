@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ...application.ports import StagePorts
-from .fs_tickets import FileTickets
-from .media import FileMedia
+from atest.adapters.outbound.fs_tickets import FileTickets
+from atest.adapters.outbound.media import FileMedia
+from atest.application.ports import StagePorts
 
 if TYPE_CHECKING:
-    from ...config import Settings
+    from atest.application.settings import Settings
 
 
 def file_ports(cfg: Settings) -> StagePorts:
     """As portas de arquivo para a configuração (pastas de chamados, histórico e contratos)."""
-    from ...contracts import ContractStore
+    from atest.adapters.outbound.contracts_fs import ContractStore
 
     return StagePorts(
         tickets=FileTickets(cfg.tickets_dir, cfg.history_dir),

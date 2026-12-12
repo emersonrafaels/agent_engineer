@@ -17,8 +17,8 @@ from dataclasses import dataclass
 
 from pydantic import BaseModel
 
-from .formatting import brl
-from .models import (
+from atest.domain.formatting import brl
+from atest.domain.models import (
     Confidence,
     Extent,
     Finding,

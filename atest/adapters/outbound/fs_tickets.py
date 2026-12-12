@@ -6,9 +6,9 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from ...domain import Attachment, Quote
-from ...domain.tickets import LoadedTicket
-from ...repository import load_ticket, read_ticket_quote
+from atest.adapters.outbound.repository import load_ticket, read_ticket_quote
+from atest.domain import Attachment, Quote
+from atest.domain.tickets import LoadedTicket
 
 log = logging.getLogger("atest.related")
 

@@ -9,5 +9,5 @@
 `from atest.domain import X` continua valendo para os modelos (reexportados de `models`).
 """
 
-from .models import *  # noqa: F403
-from .models import set_catalog_loader  # noqa: F401  (explícito: usado pela configuração)
+from atest.domain.models import *  # noqa: F403
+from atest.domain.models import set_catalog_loader  # noqa: F401  (explícito: usado pela configuração)

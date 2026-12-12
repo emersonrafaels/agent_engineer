@@ -7,7 +7,7 @@ from typing import Any
 
 from pydantic import BaseModel, ConfigDict
 
-from .models import Attachment, Recommendation, Ticket
+from atest.domain.models import Attachment, Recommendation, Ticket
 
 
 class QuoteError(ValueError):

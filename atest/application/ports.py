@@ -4,9 +4,10 @@ As etapas só conhecem estas interfaces. As implementações ficam em `atest.ada
 planilhas Excel, fotos, contratos em arquivo) e quem as liga é o `atest.bootstrap`. Nos testes, basta passar um
 objeto com os mesmos métodos (por exemplo, um `MediaPort` que não abre arquivo nenhum).
 
-Para que as etapas possam ser montadas sem passar portas (como os testes e o código antigo fazem), o adaptador de
-arquivos registra a fábrica padrão com `set_default_ports` — do mesmo jeito que a configuração registra o
-carregador do cadastro. Assim a aplicação nunca importa um adaptador.
+Para que as etapas e os casos de uso possam ser montados sem passar adaptadores (como os testes e o código antigo
+fazem), os padrões ficam em `DEFAULTS`, preenchido pelo `atest.bootstrap` na primeira vez que um é pedido. Quem
+registra o bootstrap é o carregador da configuração, do mesmo jeito que registra o carregador do cadastro. Assim a
+aplicação nunca importa um adaptador.
 """
 
 from __future__ import annotations
@@ -20,11 +21,11 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from llm_gateway.contract import Part
 
-from ..domain import Attachment, Quote, Rubric, Supplier
-from ..domain.tickets import LoadedTicket
+from atest.domain import Attachment, Quote, Rubric, Supplier
+from atest.domain.tickets import GroundTruth, LoadedTicket
 
 if TYPE_CHECKING:
-    from ..config import Settings
+    from atest.application.settings import Settings
 
 
 class TicketSource(Protocol):
@@ -96,17 +97,102 @@ class StagePorts:
         return dataclasses.replace(self, **ports)
 
 
-_default_factory: Callable[[Settings], StagePorts] | None = None
+class TicketRepository(Protocol):
+    """Pastas de chamados e gabaritos, para os casos de uso (lote, validação, backtest, avaliação)."""
+
+    def list(self, tickets_dir: Path, ids: list[str] | None = None) -> list[Path]:
+        """Pastas dos chamados (todas, ou só as de `ids`, na ordem pedida)."""
+        ...
+
+    def load(self, folder: Path) -> LoadedTicket:
+        """Chamado da pasta (dados, anexos numerados)."""
+        ...
+
+    def ground_truth(self, ground_truth_dir: Path, ticket_id: str) -> GroundTruth | None:
+        """Gabarito do chamado, quando há."""
+        ...
 
 
-def set_default_ports(factory: Callable[[Settings], StagePorts]) -> None:
-    """Registra a fábrica das portas usadas quando uma etapa é montada sem `ports` (o adaptador de arquivos faz isso)."""
-    global _default_factory
-    _default_factory = factory
+class ReferenceProvider(Protocol):
+    """LPU, régua e checklists que as etapas consultam."""
+
+    @property
+    def rubric(self) -> Rubric: ...
+
+    @property
+    def lpu(self) -> dict[str, dict[str, Any]]: ...
+
+    @property
+    def attachment_categories(self) -> dict[str, str]: ...
+
+    def requirements(self, ticket: Any) -> list[Any]: ...
+
+    def lpu_text(self, workstream: str) -> str: ...
+
+
+class RunStore(Protocol):
+    """Onde o lote grava execução, pareceres, erros e validação (o banco do painel)."""
+
+    def run(self, run_id: str) -> Any: ...
+    def run_assessments(self, run_id: str) -> list[Any]: ...
+    def create_run(self, run_id: str, **fields: Any) -> Any: ...
+    def reopen_run(self, run_id: str) -> Any: ...
+    def save_assessment(self, assessment: Any) -> Any: ...
+    def save_run_errors(self, run_id: str, errors: dict[str, str]) -> Any: ...
+    def save_validation(self, run_id: str, validation: dict[str, Any]) -> Any: ...
+    def interrupt_run(self, run_id: str, **fields: Any) -> Any: ...
+    def complete_run(self, run_id: str, **fields: Any) -> Any: ...
+
+
+# --------------------------------------------------------------------------- padrões (ligados pelo bootstrap)
+@dataclass
+class Defaults:
+    """Adaptadores usados quando quem monta uma etapa ou um caso de uso não passa os seus.
+
+    Attributes:
+        stage_ports: configuração → portas das etapas.
+        tickets: repositório de chamados e gabaritos.
+        orchestrator: configuração → orquestrador montado (cliente de LLM, índice de fotos), para o lote.
+    """
+
+    stage_ports: Callable[[Settings], StagePorts] | None = None
+    tickets: TicketRepository | None = None
+    orchestrator: Callable[[Settings], Any] | None = None
+
+
+DEFAULTS = Defaults()
+_loader: Callable[[], None] | None = None
+
+
+def set_defaults_loader(loader: Callable[[], None]) -> None:
+    """Registra quem preenche `DEFAULTS` na primeira vez que um padrão é pedido (o carregador da configuração
+    registra o `atest.bootstrap`, do mesmo jeito que registra o carregador do cadastro)."""
+    global _loader
+    _loader = loader
+
+
+def _default(name: str) -> Any:
+    global _loader
+    value = getattr(DEFAULTS, name)
+    if value is None and _loader is not None:
+        loader, _loader = _loader, None
+        loader()
+        value = getattr(DEFAULTS, name)
+    if value is None:
+        raise RuntimeError(f"adaptador padrão '{name}' não registrado: monte pelo atest.bootstrap (ou passe-o explicitamente)")
+    return value
 
 
 def default_ports(cfg: Settings) -> StagePorts:
-    """Portas padrão para a configuração (as de arquivo, registradas pelo carregador da configuração)."""
-    if _default_factory is None:
-        raise RuntimeError("portas padrão não registradas: importe atest.config (ou passe ports=) antes de montar as etapas")
-    return _default_factory(cfg)
+    """Portas padrão das etapas para a configuração (as de arquivo)."""
+    return _default("stage_ports")(cfg)
+
+
+def tickets() -> TicketRepository:
+    """Repositório padrão de chamados e gabaritos (as pastas de dados)."""
+    return _default("tickets")
+
+
+def default_orchestrator(cfg: Settings) -> Any:
+    """Orquestrador montado com os adaptadores da configuração (cliente de LLM, índice de fotos)."""
+    return _default("orchestrator")(cfg)

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from typing import Any
+from collections.abc import Sequence
+from typing import Any, TypeVar
 
 
 def brl(value: float) -> str:
@@ -347,3 +348,12 @@ def _friendly(text: str) -> str:
     if re.search(r"APITimeoutError|ReadTimeout|timed out", text, re.I):
         return "a API do modelo não respondeu no tempo limite (fora do ar ou sobrecarregada). Tente de novo em instantes"
     return text
+
+
+T = TypeVar("T")
+
+
+def chunked(seq: Sequence[T], size: int) -> list[list[T]]:
+    """Divide `seq` em lotes de até `size` itens, na ordem (o último pode ser menor)."""
+    size = max(1, size)
+    return [list(seq[i : i + size]) for i in range(0, len(seq), size)]
