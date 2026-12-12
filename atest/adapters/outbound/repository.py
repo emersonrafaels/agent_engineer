@@ -25,7 +25,7 @@ from atest.domain import (
 from atest.domain.formatting import pt_validation_error
 from atest.domain.tickets import GroundTruth, LoadedTicket, QuoteError
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("atest.repository")  # nome de antes da reorganização (campo logger do log)
 
 
 # ============================================================================ chamado

@@ -6,7 +6,7 @@ import logging
 
 from atest.application.settings import CostSettings, Price, Settings
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("atest.costs")  # nome de antes da reorganização (campo logger do log)
 
 
 class CostCalculator:

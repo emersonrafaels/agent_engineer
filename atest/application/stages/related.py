@@ -37,7 +37,7 @@ from atest.domain.formatting import brl
 from atest.domain.llm_schemas import RelatedTicketJudgment, RelatedTicketsReview
 from atest.domain.tickets import LoadedTicket, QuoteError
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("atest.related")  # nome de antes da reorganização (campo logger do log)
 
 # Situação do chamado (como vem do Salesforce) → português, para o prompt e a tela.
 STATUS_PT = {

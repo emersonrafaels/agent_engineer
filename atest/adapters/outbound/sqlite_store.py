@@ -22,7 +22,7 @@ from pydantic import BaseModel, Field, ValidationError
 from atest.domain import Assessment, Recommendation
 from atest.domain.formatting import align_summary, lpu_terms
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("atest.database")  # nome de antes da reorganização (campo logger do log)
 
 # Pareceres gravados antes das mudanças de nome: agência "(cód. 0418)" → "(núm. do ponto 0418)"; agência e
 # fornecedor sem "(fictícia)"/"(fictício)".

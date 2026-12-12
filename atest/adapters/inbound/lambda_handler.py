@@ -41,7 +41,7 @@ from atest.application.settings import Mode, Settings
 from atest.bootstrap import ComponentFactory
 from atest.domain.formatting import error_message, pt_validation_error
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("atest.handler")  # nome de antes da reorganização (campo logger do log)
 
 LAMBDA_TMP = Path("/tmp/atest")  # na Lambda, só /tmp aceita escrita
 TICKET_ID = re.compile(r"^\d{8}$")

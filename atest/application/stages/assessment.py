@@ -19,7 +19,7 @@ from atest.domain import (
 from atest.domain.formatting import align_summary, brl, drop_after_service_requests
 from atest.domain.llm_schemas import AssessmentText
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("atest.assessment")  # nome de antes da reorganização (campo logger do log)
 
 # Ação sugerida ao fornecedor por tipo de apontamento ({ref} = item, foto ou planilha citada).
 SUPPLIER_ACTIONS = {
