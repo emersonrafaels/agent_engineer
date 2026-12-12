@@ -1,0 +1,65 @@
+{
+  // Debug do Atest.AI (extensão Python + debugpy). Tudo em modo simulado: sem chave de API e sem custo.
+  // As libs reutilizáveis (libs/*/src) entram no caminho pelo próprio atest/__init__.py.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Atest: um chamado (simulado)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": ["--ticket", "${input:ticketId}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false,
+      "env": { "ATEST_EXECUTION__MODE": "simulated", "PYTHONIOENCODING": "utf-8" }
+    },
+    {
+      "name": "Atest: lote (simulado)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false,
+      "env": {
+        "ATEST_EXECUTION__ACTION": "batch",
+        "ATEST_EXECUTION__MODE": "simulated",
+        "ATEST_PANEL__SIMULATED_DELAY_S": "0",
+        "PYTHONIOENCODING": "utf-8"
+      }
+    },
+    {
+      "name": "Atest: painel (simulado, porta 8000)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": ["--port", "8000"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false,
+      "env": { "ATEST_EXECUTION__ACTION": "panel", "ATEST_EXECUTION__MODE": "simulated", "PYTHONIOENCODING": "utf-8" }
+    },
+    {
+      "name": "Atest: evento Lambda (arquivo JSON)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/main.py",
+      "args": ["--event", "${input:eventFile}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false,
+      "env": { "ATEST_EXECUTION__MODE": "simulated", "PYTHONIOENCODING": "utf-8" }
+    },
+    {
+      "name": "Pytest: arquivo aberto (filtro -k)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["${file}", "-x", "-q", "-p", "no:cacheprovider", "-k", "${input:testFilter}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false
+    }
+  ],
+  "inputs": [
+    { "id": "ticketId", "type": "promptString", "description": "Id do chamado (pasta em data/tickets)", "default": "00482193" },
+    { "id": "eventFile", "type": "promptString", "description": "Arquivo do evento (JSON)", "default": "evento.json" },
+    { "id": "testFilter", "type": "promptString", "description": "Filtro -k do pytest (vazio = todos do arquivo)", "default": "" }
+  ]
+}
