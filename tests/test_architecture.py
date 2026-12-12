@@ -45,10 +45,8 @@ KNOWN: set[tuple[str, str]] = set()
 
 
 def _module_name(path: Path) -> str:
-    if path.is_relative_to(LIBS):
-        rel = path.relative_to(LIBS).parts[2:]  # libs/<lib>/src/<pacote>/...
-    else:
-        rel = path.relative_to(ROOT).parts
+    # libs/<lib>/src/<pacote>/... → <pacote>...
+    rel = path.relative_to(LIBS).parts[2:] if path.is_relative_to(LIBS) else path.relative_to(ROOT).parts
     parts = list(rel)
     parts[-1] = parts[-1].removesuffix(".py")
     if parts[-1] == "__init__":
@@ -114,10 +112,8 @@ def _violation(layer: str, target: str) -> bool:
         if top in INFRA or target.startswith("atest.adapters") or target.startswith("atest.bootstrap"):
             return True
         if top == "llm_gateway":
-            return not target.startswith("llm_gateway.contract") and target != "llm_gateway"
-        if top == "imaging":
-            return True
-        return False
+            return not target.startswith("llm_gateway.contract")
+        return top == "imaging"
     return False
 
 

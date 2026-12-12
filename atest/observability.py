@@ -1,4 +1,7 @@
-"""Observabilidade: logs estruturados (JSON por linha) com contexto de execução, chamado e etapa.
+"""Observabilidade do Atest.AI: eventos estruturados (JSON por linha) com contexto de execução, chamado e etapa.
+
+A mecânica é da lib reutilizável `obslog` (contexto, eventos, formatadores); aqui ficam só as escolhas do Atest.AI:
+o logger "atest", os campos de contexto (run, ticket, stage) e o texto em português de cada evento (`humanize`).
 
 Cada evento relevante (início/fim de etapa, chamada ao modelo, lote enviado, erro, feedback) vira uma linha em
 output/logs/atest.jsonl, pronta para ser lida por qualquer ferramenta de logs (Datadog, Splunk, ELK, CloudWatch).
@@ -10,62 +13,22 @@ ou um lote, um aviso periódico ("ainda aguardando há 60 s") que vira alerta de
 
 from __future__ import annotations
 
-import contextvars
-import json
-import logging
-import sys
-import threading
-import time
-from collections.abc import Iterator
-from contextlib import contextmanager
-from datetime import datetime
+from contextlib import AbstractContextManager
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from .config import Settings
+import obslog
 
-current_run: contextvars.ContextVar[str | None] = contextvars.ContextVar(
-    "run", default=None
-)
-current_ticket: contextvars.ContextVar[str | None] = contextvars.ContextVar(
-    "ticket", default=None
-)
-current_stage: contextvars.ContextVar[str | None] = contextvars.ContextVar(
-    "stage", default=None
-)
+if TYPE_CHECKING:
+    from .config import Settings
 
-log = logging.getLogger("atest")
-_DEFAULT_FIELDS = set(logging.LogRecord("", 0, "", 0, "", (), None).__dict__) | {
-    "message",
-    "asctime",
-}
+# loggers que escrevem nos destinos do Atest.AI: o do app e os das libs reutilizáveis
+LOGGERS = ("atest", "llm_gateway", "imaging")
 
-
-class JsonFormatter(logging.Formatter):
-    """Uma linha JSON por evento, com o contexto (execução, chamado, etapa) e os campos extras."""
-
-    def format(self, record: logging.LogRecord) -> str:
-        event: dict[str, Any] = {
-            "ts": datetime.fromtimestamp(record.created).isoformat(
-                timespec="milliseconds"
-            ),
-            "level": record.levelname,
-            "logger": record.name,
-            "msg": record.getMessage(),
-            "run": current_run.get(),
-            "ticket": current_ticket.get(),
-            "stage": current_stage.get(),
-        }
-        event.update(
-            {k: v for k, v in record.__dict__.items() if k not in _DEFAULT_FIELDS}
-        )
-        if record.exc_info:
-            event["error"] = self.formatException(record.exc_info)
-        return json.dumps(
-            {k: v for k, v in event.items() if v is not None},
-            ensure_ascii=False,
-            default=str,
-        )
+_events = obslog.EventLogger("atest")
+log = _events.logger
+event = _events.event
+waiting = _events.waiting
 
 
 STAGE_PT = {
@@ -255,122 +218,48 @@ def humanize(name: str, f: dict[str, Any]) -> str:
     )
 
 
-class ConsoleFormatter(logging.Formatter):
+class ConsoleFormatter(obslog.ConsoleFormatter):
     """Linha curta e legível para o terminal: hora, nível, [chamado] e o evento em português."""
 
-    def format(self, record: logging.LogRecord) -> str:
-        fields = {k: v for k, v in record.__dict__.items() if k not in _DEFAULT_FIELDS}
-        name = fields.get("event")
-        fields["_stage"] = current_stage.get()
-        text = humanize(name, fields) if name else record.getMessage()
-        ticket = current_ticket.get()
-        level = LEVEL_PT.get(record.levelname, record.levelname)
-        base = f"{datetime.fromtimestamp(record.created):%H:%M:%S} {level:<5} {f'[{ticket}] ' if ticket else ''}{text}"
-        return base + (
-            "\n" + self.formatException(record.exc_info) if record.exc_info else ""
-        )
+    def __init__(self):
+        super().__init__(humanize=humanize, subject="ticket", level_names=LEVEL_PT)
 
 
 def configure_logging(cfg: Settings) -> Path | None:
-    """Configura o logger "atest" (arquivo JSON lines e/ou console). Devolve o caminho do arquivo, se houver."""
-    root = logging.getLogger("atest")
-    root.handlers.clear()
-    root.setLevel(cfg.observability.level.upper())
-    root.propagate = False
-    target = None
-    if cfg.observability.log_json:
-        cfg.logs_dir.mkdir(parents=True, exist_ok=True)
-        target = cfg.logs_dir / "atest.jsonl"
-        h = logging.FileHandler(target, encoding="utf-8")
-        h.setFormatter(JsonFormatter())
-        root.addHandler(h)
-    if cfg.observability.log_console:
-        c = logging.StreamHandler(sys.stderr)
-        c.setFormatter(ConsoleFormatter())
-        c.setLevel(
-            cfg.observability.console_level.upper()
-        )  # INFO: acompanha a análise ao vivo; WARNING: só avisos e erros
-        root.addHandler(c)
-    return target
-
-
-def event(name: str, level: int = logging.INFO, **fields: Any) -> None:
-    """Registra um evento nomeado com campos estruturados."""
-    log.log(level, name, extra={"event": name, **fields})
-
-
-@contextmanager
-def context(run: str | None = None, ticket: str | None = None) -> Iterator[None]:
-    """Associa a execução e o chamado a todos os eventos registrados dentro do bloco."""
-    tokens = []
-    if run is not None:
-        tokens.append((current_run, current_run.set(run)))
-    if ticket is not None:
-        tokens.append((current_ticket, current_ticket.set(ticket)))
-    try:
-        yield
-    finally:
-        for var, tok in reversed(tokens):
-            var.reset(tok)
-
-
-@contextmanager
-def waiting(
-    name: str, every_s: float, stalled_after: int = 3, **fields: Any
-) -> Iterator[None]:
-    """Registra `<name>_request` e, enquanto o bloco não termina, `<name>_waiting` a cada `every_s` segundos.
-
-    A partir de `stalled_after` avisos, o aviso sobe para WARNING com `stalled=True` (possível travamento). O aviso sai
-    numa thread à parte com o mesmo contexto (execução, chamado, etapa), então aparece mesmo com a chamada parada.
-    """
-    event(f"{name}_request", **fields)
-    if every_s <= 0:
-        yield
-        return
-    done = threading.Event()
-    ctx = contextvars.copy_context()
-    t0 = time.perf_counter()
-
-    def beat() -> None:
-        n = 0
-        while not done.wait(every_s):
-            n += 1
-            stalled = n >= stalled_after
-            level = logging.WARNING if stalled else logging.INFO
-            event(
-                f"{name}_waiting",
-                level,
-                elapsed_s=round(time.perf_counter() - t0),
-                stalled=stalled,
-                **fields,
-            )
-
-    thread = threading.Thread(
-        target=ctx.run, args=(beat,), daemon=True, name=f"atest-{name}-heartbeat"
+    """Configura os loggers do Atest.AI (arquivo JSON lines e/ou console). Devolve o caminho do arquivo, se houver."""
+    o = cfg.observability
+    return obslog.configure(
+        LOGGERS,
+        level=o.level,
+        json_path=cfg.logs_dir / "atest.jsonl" if o.log_json else None,
+        console=ConsoleFormatter() if o.log_console else None,
+        console_level=o.console_level,  # INFO: acompanha a análise ao vivo; WARNING: só avisos e erros
     )
-    thread.start()
-    try:
-        yield
-    finally:
-        done.set()
-        thread.join(timeout=5)  # nenhum aviso de espera sai depois da resposta
 
 
-@contextmanager
-def timed_stage(name: str, durations: dict[str, float]) -> Iterator[None]:
-    """Mede e registra a duração de uma etapa do pipeline."""
-    tok = current_stage.set(name)
-    t0 = time.perf_counter()
-    event("stage_start")
-    try:
-        yield
-    except Exception:
-        event(
-            "stage_error", logging.ERROR, duration_s=round(time.perf_counter() - t0, 3)
-        )
-        raise
-    finally:
-        dur = round(time.perf_counter() - t0, 3)
-        durations[name] = dur
-        event("stage_end", duration_s=dur)
-        current_stage.reset(tok)
+def context(run: str | None = None, ticket: str | None = None) -> AbstractContextManager[None]:
+    """Associa a execução e o chamado a todos os eventos registrados dentro do bloco."""
+    return obslog.bind(run=run, ticket=ticket)
+
+
+def timed_stage(name: str, durations: dict[str, float]) -> AbstractContextManager[None]:
+    """Mede e registra a duração de uma etapa do pipeline (eventos stage_start, stage_end e stage_error)."""
+    return _events.timed("stage", name, durations)
+
+
+def current(field: str) -> Any:
+    """Campo de contexto em vigor ("run", "ticket" ou "stage"), ou None."""
+    return obslog.fields().get(field)
+
+
+__all__ = [
+    "ConsoleFormatter",
+    "configure_logging",
+    "context",
+    "current",
+    "event",
+    "humanize",
+    "log",
+    "timed_stage",
+    "waiting",
+]
