@@ -13,6 +13,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, Field
 
+from .adapters.outbound.photo_index import PhotoIndex
 from .analysis import AnalysisScope
 from .attachments import HashCache
 from .config import ROOT, BatchMode, Mode, Settings
@@ -23,7 +24,6 @@ from .evaluation import Evaluation, GroundTruthEvaluator
 from .formatting import error_message
 from .llm import BatchClient, LlmClient, ProviderClient
 from .observability import context, event
-from .photos import PhotoIndex
 from .pipeline import Orchestrator
 from .repository import References, list_tickets, load_ticket
 from .simulated import SimulatedClient

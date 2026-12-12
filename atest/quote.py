@@ -32,7 +32,7 @@ from .llm import MAX_OUTPUT_TOKENS, LlmSession
 from .llm_schemas import ItemReview, QuoteReview, ScopeReading
 from .observability import event
 from .providers import ProviderError, TextPart
-from .repository import LoadedTicket, QuoteError, read_ticket_quote
+from .repository import LoadedTicket, QuoteError
 from .scope import ScopeStage
 
 DUPLICATE_SIMILARITY = 0.8  # descrição ≥ 80% parecida conta como duplicidade (com mesma unidade, quantidade e preço)
@@ -55,7 +55,7 @@ class QuoteStage(AnalysisStage):
         """
         # 1. Lê a planilha por regra; sem planilha legível, segue sem orçamento e com confiança reduzida.
         try:
-            quote = read_ticket_quote(ctx.ticket)
+            quote = self.ports.tickets.quote(ctx.ticket)
         except (QuoteError, IndexError) as e:
             ctx.confidence_reducers.append("unreadable_quote")
             ctx.quote_notes.append(f"Orçamento não lido: {e}")

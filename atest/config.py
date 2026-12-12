@@ -20,6 +20,7 @@ from typing import Any, Literal
 from dynaconf import Dynaconf, Validator
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .application.ports import set_default_ports
 from .domain import AttachmentCategory, Catalog, Rubric, set_catalog_loader
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -736,3 +737,13 @@ def api_available(cfg: Settings | None = None) -> bool:
 
 # O domínio pega o cadastro dos arquivos de configuração por este carregador (ele não importa a configuração).
 set_catalog_loader(lambda: load_settings().catalog)
+
+
+def _file_ports(cfg: Settings):
+    from .adapters.outbound.stage_ports import file_ports
+
+    return file_ports(cfg)
+
+
+# As etapas montadas sem `ports=` usam os adaptadores de arquivo (a aplicação não importa adaptador nenhum).
+set_default_ports(_file_ports)

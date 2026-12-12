@@ -5,10 +5,11 @@ import os
 import pytest
 from openpyxl import load_workbook
 
+from atest.adapters.outbound.photo_index import PhotoIndex
 from atest.config import build_dynaconf
 from atest.domain import Recommendation
 from atest.llm_schemas import ItemReview, QuoteReview
-from atest.photos import PhotoIndex, PhotoStage
+from atest.photos import PhotoStage
 from atest.quote import QuoteStage
 from atest.repository import (
     QuoteError,

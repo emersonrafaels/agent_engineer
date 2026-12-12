@@ -19,9 +19,9 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from pathlib import Path
 
 from .analysis import AnalysisContext, AnalysisScope, AnalysisStage
+from .application.ports import TicketSource
 from .domain import (
     RelatedTicket,
     RelatedTicketsCheck,
@@ -33,7 +33,7 @@ from .domain import (
 from .formatting import brl
 from .llm_schemas import RelatedTicketJudgment, RelatedTicketsReview
 from .providers import ProviderError, TextPart
-from .repository import LoadedTicket, QuoteError, load_ticket, read_ticket_quote
+from .repository import LoadedTicket, QuoteError
 from .scope import ScopeStage
 
 log = logging.getLogger(__name__)
@@ -161,12 +161,12 @@ def status_as_seen(
     return status_label(other.status)
 
 
-def quote_lines(ticket: LoadedTicket) -> list[str]:
+def quote_lines(ticket: LoadedTicket, tickets: TicketSource) -> list[str]:
     """Itens do orçamento do chamado, para comparar o que cada um cobra (vazio sem planilha legível)."""
     if not ticket.spreadsheets:
         return []
     try:
-        quote = read_ticket_quote(ticket)
+        quote = tickets.quote(ticket)
     except (QuoteError, OSError, ValueError) as e:
         log.info("orçamento de %s não lido na comparação: %s", ticket.id, e)
         return []
@@ -179,7 +179,7 @@ def quote_lines(ticket: LoadedTicket) -> list[str]:
     return lines
 
 
-def describe(c: Candidate) -> str:
+def describe(c: Candidate, tickets: TicketSource) -> str:
     """Bloco de um chamado da agência no prompt."""
     d = c.data
     when = (
@@ -187,7 +187,7 @@ def describe(c: Candidate) -> str:
         if c.days_apart == 0
         else f"aberto {c.days_apart} dia(s) antes deste"
     )
-    items = quote_lines(c.entry.ticket)
+    items = quote_lines(c.entry.ticket, tickets)
     return (
         f"--- Chamado {d.ticket_id} | aberto em {d.dates.opening:%d/%m/%Y} ({when}) | situação: {c.status_text or status_label(d.status)}\n"
         f"Esteira {d.workstream.value} | Categoria: {d.category.label} | Sintoma: {d.symptom.label} | "
@@ -234,24 +234,7 @@ class RelatedTicketsStage(AnalysisStage):
     def pool(self) -> list[PoolEntry]:
         """Chamados atuais e do histórico (lidos uma vez por orquestrador, ou seja, por execução)."""
         if self._pool is None:
-            entries: list[PoolEntry] = []
-            for folder, source in (
-                (self.cfg.tickets_dir, "tickets"),
-                (self.cfg.history_dir, "history"),
-            ):
-                if not Path(folder).exists():
-                    continue
-                for p in sorted(Path(folder).iterdir()):
-                    if not (p / "ticket.json").exists():
-                        continue
-                    try:
-                        entries.append(PoolEntry(load_ticket(p), source))
-                    except (
-                        OSError,
-                        ValueError,
-                    ) as e:  # chamado ilegível não derruba a análise dos outros
-                        log.warning("chamado %s ignorado na comparação: %s", p.name, e)
-            self._pool = entries
+            self._pool = [PoolEntry(t, source) for t, source in self.ports.tickets.others()]
         return self._pool
 
     def run(self, ctx: AnalysisContext) -> None:
@@ -288,7 +271,7 @@ class RelatedTicketsStage(AnalysisStage):
         if not candidates:
             return
 
-        current_items = quote_lines(ctx.ticket)
+        current_items = quote_lines(ctx.ticket, self.ports.tickets)
         text = "CHAMADO EM ANÁLISE\n" + ticket.summary_text() + (
             f"\nLEITURA DO ESCOPO:\n{ScopeStage.describe(ctx.scope)}"
             if ctx.scope
@@ -300,7 +283,7 @@ class RelatedTicketsStage(AnalysisStage):
         ) + f"\n\nCHAMADOS DA MESMA AGÊNCIA ({len(candidates)}), abertos até {rule.window_days} dia(s) antes deste" + (
             " ou que seguem abertos" if rule.include_still_open else ""
         ) + ":\n" + "\n\n".join(
-            describe(c) for c in candidates
+            describe(c, self.ports.tickets) for c in candidates
         )
         try:
             review = ctx.session.ask(

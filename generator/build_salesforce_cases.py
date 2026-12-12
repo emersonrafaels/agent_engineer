@@ -40,7 +40,7 @@ sys.path.insert(0, str(ROOT))
 
 from atest.attachments import compute_hashes, detail_level, distance  # noqa: E402
 from atest.config import load_settings  # noqa: E402
-from atest.photos import PhotoIndex  # noqa: E402
+from atest.adapters.outbound.photo_index import PhotoIndex  # noqa: E402
 from atest.repository import load_ticket  # noqa: E402
 from pdf_report import Question, render_report  # noqa: E402
 from atest.spreadsheet import ITEM_HEADER, WIDTHS  # noqa: E402

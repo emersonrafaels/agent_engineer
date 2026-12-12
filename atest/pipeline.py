@@ -14,6 +14,7 @@ from datetime import datetime
 from typing import Any
 
 from .analysis import AnalysisContext, AnalysisScope, AnalysisStage
+from .application.ports import PhotoIndexPort, StagePorts, default_ports
 from .assessment import AssessmentStage
 from .checklist import ChecklistStage
 from .coherence import CoherenceStage
@@ -24,7 +25,7 @@ from .documents import DocumentStage
 from .domain import Assessment, Stage
 from .llm import LlmClient, LlmSession
 from .observability import context, event, timed_stage
-from .photos import PhotoIndex, PhotoStage
+from .photos import PhotoStage
 from .quote import QuoteStage
 from .related import RelatedTicketsStage
 from .repository import LoadedTicket, References
@@ -52,9 +53,10 @@ class Orchestrator:
         cfg: Settings,
         references: References,
         client: LlmClient,
-        photo_index: PhotoIndex | None = None,
+        photo_index: PhotoIndexPort | None = None,
         stages: Sequence[AnalysisStage] | None = None,
         scope: AnalysisScope | None = None,
+        ports: StagePorts | None = None,
     ):
         """
         Args:
@@ -65,8 +67,10 @@ class Orchestrator:
                 da régua ([pipeline.phase] >= 2); na Fase 1 é ignorado.
             stages: etapas a executar, em ordem; None usa `default_stages`.
             scope: o que a comparação com outros chamados enxerga (backtest); None = toda a base, situação atual.
+            ports: portas das etapas (chamados, anexos, contratos); None usa as de arquivo da configuração.
         """
         self.cfg = cfg
+        self.ports = ports or default_ports(cfg)
         self.references = references
         self.client = client
         # Régua padrão: as etapas criam os apontamentos com ela; a etapa de score aplica a régua da esteira depois.
@@ -77,7 +81,7 @@ class Orchestrator:
         self.scope = scope or AnalysisScope()
         self.stages = list(stages) if stages is not None else self.default_stages(index)
 
-    def default_stages(self, photo_index: PhotoIndex | None) -> list[AnalysisStage]:
+    def default_stages(self, photo_index: PhotoIndexPort | None) -> list[AnalysisStage]:
         """As etapas do deck, na ordem, com a comparação com os chamados da agência depois do escopo e a leitura dos
         documentos depois das fotos.
 
@@ -89,17 +93,18 @@ class Orchestrator:
             parecer.
         """
         args = (self.cfg, self.references, self.scorer)
+        p = self.ports
         return [
-            ChecklistStage(*args),
-            ScopeStage(*args),
-            RelatedTicketsStage(*args, scope=self.scope),
-            QuoteStage(*args),
-            ContractStage(*args),
-            PhotoStage(*args, index=photo_index),
-            DocumentStage(*args),
-            CoherenceStage(*args),
-            ScoringStage(*args),
-            AssessmentStage(*args),
+            ChecklistStage(*args, ports=p),
+            ScopeStage(*args, ports=p),
+            RelatedTicketsStage(*args, scope=self.scope, ports=p),
+            QuoteStage(*args, ports=p),
+            ContractStage(*args, ports=p),
+            PhotoStage(*args, index=photo_index, ports=p),
+            DocumentStage(*args, ports=p),
+            CoherenceStage(*args, ports=p),
+            ScoringStage(*args, ports=p),
+            AssessmentStage(*args, ports=p),
         ]
 
     def analyze(

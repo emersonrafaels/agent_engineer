@@ -375,10 +375,10 @@ class ContractStage(AnalysisStage):
         """
         Args:
             *args, **kwargs: os de `AnalysisStage` (cfg, references, scorer).
-            store: contratos; None lê data/references/contracts (ou [paths.references]/contracts).
+            store: contratos; None usa a porta `contracts` (por padrão, data/references/contracts).
         """
         super().__init__(*args, **kwargs)
-        self.store = store or ContractStore(self.cfg.contracts_dir)
+        self.store = store or self.ports.contracts
 
     def run(self, ctx: AnalysisContext) -> None:
         """Preenche `ctx.contract` e acrescenta os apontamentos do contrato.

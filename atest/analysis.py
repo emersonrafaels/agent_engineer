@@ -11,6 +11,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from .application.ports import StagePorts, default_ports
 from .domain import (
     Attachment,
     ChecklistResult,
@@ -252,16 +253,25 @@ class AnalysisStage(ABC):
     name: ClassVar[str]
     progress: ClassVar[Stage]
 
-    def __init__(self, cfg: Settings, references: References, scorer: ScoreCalculator):
+    def __init__(
+        self,
+        cfg: Settings,
+        references: References,
+        scorer: ScoreCalculator,
+        *,
+        ports: StagePorts | None = None,
+    ):
         """
         Args:
             cfg: configuração do ambiente.
             references: LPU, régua e checklists.
             scorer: régua padrão, usada para criar os apontamentos (`scorer.finding`).
+            ports: por onde a etapa lê chamados, orçamentos, anexos e contratos; None usa as portas padrão (arquivos).
         """
         self.cfg = cfg
         self.references = references
         self.scorer = scorer
+        self.ports = ports or default_ports(cfg)
 
     @property
     def rubric(self):

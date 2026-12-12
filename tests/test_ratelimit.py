@@ -158,8 +158,7 @@ def test_hung_call_returns_its_slot():
     assert gate._running == 0  # a chamada presa, ao terminar, não devolve a vaga de novo
 
 
-def test_stages_do_not_repeat_a_call_without_quota(cfg, ref, monkeypatch):
-    monkeypatch.setattr("atest.photos.attachment_parts", lambda a, side: [])
+def test_stages_do_not_repeat_a_call_without_quota(cfg, ref, monkeypatch, fake_ports):
     monkeypatch.setattr("atest.photos.ScopeStage.describe", staticmethod(lambda s: ""))
     calls = []
 
@@ -171,7 +170,7 @@ def test_stages_do_not_repeat_a_call_without_quota(cfg, ref, monkeypatch):
         SimpleNamespace(index=i, name=f"{i}.jpg", path=None, content_type="image/jpeg", is_image=True)
         for i in range(1, 14)
     ]
-    stage = PhotoStage(cfg, ref, ScoreCalculator(ref.rubric))
+    stage = PhotoStage(cfg, ref, ScoreCalculator(ref.rubric), ports=fake_ports)
     ticket = load_ticket(cfg.tickets_dir / "04164650")
     scope = SimpleNamespace(before_evidence_applicable=True)
     assert stage.analyze_resilient(SimpleNamespace(ask=ask), ticket, scope, [], photos) is None

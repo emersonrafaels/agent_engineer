@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 
 from .analysis import AnalysisContext, AnalysisStage
-from .attachments import attachment_parts, chunked
+from .attachments import chunked
 from .domain import (
     AttachmentCategory,
     ChecklistResult,
@@ -24,7 +24,7 @@ from .llm import MAX_OUTPUT_TOKENS, LlmSession, LlmTimeout
 from .llm_schemas import AttachmentIdentification, IdentifiedAttachment
 from .observability import event
 from .providers import Part, ProviderError, TextPart
-from .repository import LoadedTicket, QuoteError, read_ticket_quote
+from .repository import LoadedTicket, QuoteError
 
 
 class ChecklistStage(AnalysisStage):
@@ -78,14 +78,13 @@ class ChecklistStage(AnalysisStage):
         # Devolve na ordem do número do anexo.
         return [result[i] for i in sorted(result)]
 
-    @staticmethod
-    def _classify_spreadsheets(ticket: LoadedTicket) -> list[ClassifiedAttachment]:
+    def _classify_spreadsheets(self, ticket: LoadedTicket) -> list[ClassifiedAttachment]:
         """Planilhas viram "orçamento": legível se abriu no padrão, ilegível (com o motivo) se não."""
         out = []
         for a in ticket.spreadsheets:
             # Tenta ler o orçamento; a descrição resume o que foi lido ou explica por que falhou.
             try:
-                quote = read_ticket_quote(ticket, a)
+                quote = self.ports.tickets.quote(ticket, a)
                 desc, ok = (
                     f"Orçamento {quote.number}: {len(quote.items)} itens, R$ {quote.total_value:,.2f}",
                     True,
@@ -218,7 +217,7 @@ class ChecklistStage(AnalysisStage):
         ]
         # Cada anexo vai como imagem (reduzida a [llm.image_max_side]) ou PDF, precedido do rótulo "Anexo N".
         for a in chunk:
-            content += attachment_parts(a, self.cfg.llm.image_max_side)
+            content += self.ports.media.parts(a, self.cfg.llm.image_max_side)
         resp = session.ask(
             "identify_attachments",
             content,

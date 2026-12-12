@@ -8,22 +8,11 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
-from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
-from pathlib import Path
+from datetime import datetime, timedelta
 
 from .analysis import AnalysisContext, AnalysisStage
-from .attachments import (
-    HashCache,
-    Hashes,
-    attachment_parts,
-    chunked,
-    compute_hashes,
-    detail_level,
-    distance,
-    exif_date,
-)
+from .application.ports import PhotoIndexPort
+from .attachments import chunked
 from .domain import (
     Attachment,
     ClassifiedAttachment,
@@ -32,7 +21,6 @@ from .domain import (
     Finding,
     Match,
     Moment,
-    Rubric,
     Stage,
     stage_expectations,
 )
@@ -42,10 +30,8 @@ from .llm_schemas import PhotoAnalysis, QuantityCheck, ScopeReading
 from .observability import event
 from .providers import Part, ProviderError, TextPart
 from .quote import amount_at_issue
-from .repository import LoadedTicket, load_ticket
+from .repository import LoadedTicket
 from .scope import ScopeStage
-
-DEFAULT_CROPS = [0.02, 0.05, 0.1]
 
 # Apontamentos que cobram a prova do serviço feito: só valem no retorno após a execução, nunca na aprovação do orçamento.
 EXECUTION_ONLY = frozenset(
@@ -104,122 +90,6 @@ def countable_items(items: list[EvaluatedItem]) -> list[EvaluatedItem]:
     return out
 
 
-# --------------------------------------------------------------------------- índice de fotos (integridade)
-@dataclass(frozen=True)
-class IndexedPhoto:
-    """Foto já conhecida (histórico ou lote atual), com hashes da foto inteira e de recortes de borda."""
-
-    ticket_id: str
-    submission: date
-    file: str
-    hashes: list[Hashes]
-    detail_level: float = 100.0
-
-
-@dataclass
-class PhotoIndex:
-    """Hashes das fotos de outros chamados, para detectar reaproveitamento."""
-
-    records: list[IndexedPhoto] = field(default_factory=list)
-    crops: list[float] = field(default_factory=lambda: list(DEFAULT_CROPS))
-    cache: HashCache = field(default_factory=HashCache)
-
-    @classmethod
-    def from_folders(
-        cls,
-        *folders: Path,
-        crops: list[float] | None = None,
-        cache: HashCache | None = None,
-        only: Callable[[str, Path], bool] | None = None,
-    ) -> PhotoIndex:
-        """Indexa todas as fotos das pastas de chamados (histórico + chamados atuais).
-
-        Args:
-            folders: pastas que contêm uma subpasta por chamado (pastas inexistentes são ignoradas).
-            crops: frações de recorte de borda usadas nos hashes; None usa `DEFAULT_CROPS`.
-            cache: cache de hashes em disco (salvo no fim); None cria um em memória.
-            only: (id do chamado, pasta de origem) → entra no índice? None = todos (o backtest restringe a base).
-
-        Returns:
-            O índice com uma entrada por foto.
-        """
-        index = cls(
-            crops=crops if crops is not None else list(DEFAULT_CROPS),
-            cache=cache or HashCache(),
-        )
-        for folder in folders:
-            if Path(folder).exists():
-                index.add_folder(Path(folder), only)
-        index.cache.save()
-        return index
-
-    def add_folder(
-        self, tickets_folder: Path, only: Callable[[str, Path], bool] | None = None
-    ) -> None:
-        """Indexa as fotos dos chamados de uma pasta (todos, ou só os que `only` aceitar)."""
-        for p in sorted(tickets_folder.iterdir()):
-            # Só subpastas que são chamados (têm ticket.json).
-            if not (p / "ticket.json").exists():
-                continue
-            if only is not None and not only(p.name, tickets_folder):
-                continue
-            ticket = load_ticket(p)
-            for a in ticket.attachments:
-                if a.is_image and a.path.exists():
-                    # Hashes da foto inteira e dos recortes + nível de detalhe (do cache, se a foto já foi vista).
-                    hashes, detail = self.cache.get(a.path, self.crops)
-                    self.records.append(
-                        IndexedPhoto(
-                            ticket.id,
-                            ticket.data.dates.supplier_submission,
-                            a.name,
-                            hashes,
-                            detail,
-                        )
-                    )
-
-    def search(
-        self,
-        ticket_id: str,
-        submission: date,
-        h: Hashes,
-        rubric: Rubric,
-        photo_detail: float = 100.0,
-    ) -> list[tuple[int, IndexedPhoto]]:
-        """Fotos de chamados ANTERIORES parecidas, da mais parecida para a menos.
-
-        Se uma das duas fotos tem pouco detalhe (escura, tremida), vale o limite estrito da régua: só cópia
-        praticamente idêntica conta.
-
-        Args:
-            ticket_id: chamado da foto (fotos do próprio chamado não contam).
-            submission: data de envio pelo fornecedor (só chamados enviados até essa data contam).
-            h: hashes da foto procurada.
-            rubric: régua ([hash_max_distance], [hash_max_distance_low_detail], [hash_min_detail]).
-            photo_detail: nível de detalhe da foto procurada.
-
-        Returns:
-            Pares (distância de Hamming, foto indexada) dentro do limite, da menor distância para a maior.
-        """
-
-        def limit(r: IndexedPhoto) -> int:
-            # Foto escura/tremida tem hash parecido com qualquer outra foto escura: exige distância bem menor.
-            low = min(photo_detail, r.detail_level) < rubric.hash_min_detail
-            return (
-                rubric.hash_max_distance_low_detail if low else rubric.hash_max_distance
-            )
-
-        # Só fotos de OUTROS chamados enviados até a mesma data (a foto original é a mais antiga).
-        candidates = (
-            r
-            for r in self.records
-            if r.ticket_id != ticket_id and r.submission <= submission
-        )
-        # Distância = a menor entre a foto procurada e a foto inteira ou qualquer recorte da candidata.
-        matches = [(min(distance(h, x) for x in r.hashes), r) for r in candidates]
-        return sorted([(d, r) for d, r in matches if d <= limit(r)], key=lambda x: x[0])
-
-
 # --------------------------------------------------------------------------- etapa
 class PhotoStage(AnalysisStage):
     """Analisa as fotos com o modelo e verifica a integridade (data e reaproveitamento) por regra."""
@@ -227,7 +97,7 @@ class PhotoStage(AnalysisStage):
     name = "photos"
     progress = Stage.PHOTOS
 
-    def __init__(self, *args, index: PhotoIndex | None = None, **kwargs):
+    def __init__(self, *args, index: PhotoIndexPort | None = None, **kwargs):
         """
         Args:
             *args, **kwargs: os de `AnalysisStage` (cfg, references, scorer).
@@ -635,7 +505,7 @@ class PhotoStage(AnalysisStage):
             )
         ]
         for a in photos:
-            content += attachment_parts(a, self.cfg.llm.image_max_side)
+            content += self.ports.media.parts(a, self.cfg.llm.image_max_side)
         meta = {
             "attachments": [a.name for a in photos],
             "indices": [a.index for a in photos],
@@ -832,7 +702,7 @@ class PhotoStage(AnalysisStage):
         for a in photos:
             signals: list[str] = []
             # Data EXIF (quando a câmera grava): foto tirada antes da abertura do chamado, além da tolerância.
-            taken = exif_date(a.path)
+            taken = self.ports.media.taken_at(a.path)
             if taken and taken < opening - timedelta(
                 days=rubric.photo_date_tolerance_days
             ):
@@ -842,12 +712,8 @@ class PhotoStage(AnalysisStage):
             origin = None
             # Reaproveitamento (Fase 2): procura a foto entre as de chamados anteriores; vale a mais parecida.
             if self.index:
-                matches = self.index.search(
-                    ticket.id,
-                    ticket.data.dates.supplier_submission,
-                    compute_hashes(a.path),
-                    rubric,
-                    detail_level(a.path),
+                matches = self.index.find(
+                    ticket.id, ticket.data.dates.supplier_submission, a.path, rubric
                 )
                 if matches:
                     d, r = matches[0]

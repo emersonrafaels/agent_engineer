@@ -96,8 +96,8 @@ def stage(cfg, ref):
     return PhotoStage(cfg, ref, ScoreCalculator(ref.rubric))
 
 
-def test_photo_stage_in_quote_does_not_ask_for_the_after(stage, cfg, monkeypatch):
-    monkeypatch.setattr("atest.photos.attachment_parts", lambda a, side: [])
+def test_photo_stage_in_quote_does_not_ask_for_the_after(stage, cfg, monkeypatch, fake_ports):
+    stage.ports = fake_ports
     photos = [
         SimpleNamespace(
             index=1, name="f1.jpg", path=None, content_type="image/jpeg", is_image=True

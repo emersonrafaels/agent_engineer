@@ -1,5 +1,6 @@
 import pytest
 
+from atest.application.ports import StagePorts, default_ports
 from atest.config import load_settings
 from atest.repository import References, list_tickets
 
@@ -33,3 +34,19 @@ def ref(cfg) -> References:
 def demo(cfg) -> list[str]:
     """Os 13 casos do deck (números 00…, hoje no conjunto Cenários de teste); o de validação tem o próprio portão."""
     return [p.name for p in list_tickets(cfg.tickets_dir) if p.name.startswith("00")]
+
+
+class FakeMedia:
+    """`MediaPort` sem arquivo: nenhum conteúdo de anexo vai ao modelo e nenhuma foto tem data EXIF."""
+
+    def parts(self, attachment, max_side):
+        return []
+
+    def taken_at(self, path):
+        return None
+
+
+@pytest.fixture()
+def fake_ports(cfg) -> StagePorts:
+    """Portas de arquivo para chamados e contratos, com os anexos trocados por `FakeMedia`."""
+    return default_ports(cfg).replace(media=FakeMedia())

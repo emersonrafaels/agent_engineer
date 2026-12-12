@@ -20,7 +20,7 @@ import re
 from datetime import date, datetime, timedelta
 
 from .analysis import AnalysisContext, AnalysisStage
-from .attachments import attachment_parts, chunked
+from .attachments import chunked
 from .domain import (
     Attachment,
     AttachmentCategory,
@@ -238,7 +238,7 @@ class DocumentStage(AnalysisStage):
             )
         ]
         for a in docs:
-            content += attachment_parts(a, self.cfg.llm.image_max_side)
+            content += self.ports.media.parts(a, self.cfg.llm.image_max_side)
         meta = {
             "attachments": [a.name for a in docs],
             "indices": [a.index for a in docs],

@@ -155,9 +155,9 @@ def photos(n: int):
     ]
 
 
-def test_retry_then_chunks_then_merge(stage, monkeypatch):
+def test_retry_then_chunks_then_merge(stage, monkeypatch, fake_ports):
     ch = load_ticket(stage.cfg.tickets_dir / "04164650")
-    monkeypatch.setattr("atest.photos.attachment_parts", lambda a, side: [])
+    stage.ports = fake_ports
     monkeypatch.setattr(
         "atest.photos.ScopeStage.describe", staticmethod(lambda scope: "(escopo)")
     )
@@ -204,8 +204,8 @@ class BigBatchFails(FlakySession):
 
 
 @pytest.fixture()
-def no_parts(monkeypatch):
-    monkeypatch.setattr("atest.photos.attachment_parts", lambda a, side: [])
+def no_parts(stage, monkeypatch, fake_ports):
+    stage.ports = fake_ports
     monkeypatch.setattr(
         "atest.photos.ScopeStage.describe", staticmethod(lambda scope: "(escopo)")
     )
@@ -241,13 +241,12 @@ def test_merge_labels_text_by_photo_range(stage):
     assert stage.merge([a]).notes == "nota A"  # um lote só: sem prefixo
 
 
-def test_checklist_identifies_attachments_in_chunks(cfg, ref, monkeypatch):
+def test_checklist_identifies_attachments_in_chunks(cfg, ref, monkeypatch, fake_ports):
     from atest.checklist import ChecklistStage
     from atest.llm_schemas import AttachmentIdentification, IdentifiedAttachment
 
     monkeypatch.setattr(cfg.llm, "max_images_per_call", 20)
-    monkeypatch.setattr("atest.checklist.attachment_parts", lambda a, side: [])
-    stage = ChecklistStage(cfg, ref, ScoreCalculator(ref.rubric))
+    stage = ChecklistStage(cfg, ref, ScoreCalculator(ref.rubric), ports=fake_ports)
     ch = load_ticket(cfg.tickets_dir / "04164650")
 
     class Session:
