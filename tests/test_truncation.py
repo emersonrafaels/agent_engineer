@@ -209,7 +209,7 @@ def test_iara_cut_reports_how_many_tokens_the_model_produced():
     client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **kw: resp))
     )
-    h, log = Records(), logging.getLogger("atest")
+    h, log = Records(), logging.getLogger("llm_gateway")
     log.addHandler(h)
     old = log.level
     log.setLevel(logging.INFO)
