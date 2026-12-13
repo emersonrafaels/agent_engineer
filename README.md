@@ -48,6 +48,7 @@ Se o `ticket` não trouxer a lista `attachments`, ela é montada a partir dos ar
 
 Outros comandos:
 - `python -m pytest -q`: testes (regras, planilhas, integridade das fotos, pipeline, SDK com servidor falso, Message Batches, provedores, roteamento e contingência, métricas, API do painel, gerador de fotos).
+- `python -m pytest tests/exemplos -q`: testes de exemplo para aprender o projeto debugando, um arquivo por capacidade (régua, chamado e orçamento, etapas, fotos, LLM, casos do deck) e os de ponta a ponta (CLI, lote, Lambda, painel). Roteiro e breakpoints em [tests/exemplos/README.md](tests/exemplos/README.md).
 - `python examples/api_smoke_test.py`: duas chamadas rápidas (texto e foto) para validar a chave e o modelo.
 - `python examples/copilot_flow_langgraph.py`: o fluxo de revisão humana em LangGraph (veja abaixo).
 

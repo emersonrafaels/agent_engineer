@@ -13,3 +13,4 @@ select = ["E", "F", "I", "B", "UP", "SIM"]
 
 [tool.pytest.ini_options]
 pythonpath = [".", "libs/obslog/src", "libs/llm_gateway/src", "libs/imaging/src"]
+markers = ["e2e: ponta a ponta pelas entradas do produto (CLI, lote, Lambda, painel); pytest -m e2e roda só estes"]

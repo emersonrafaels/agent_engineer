@@ -55,6 +55,16 @@
       "args": ["${file}", "-x", "-q", "-p", "no:cacheprovider", "-k", "${input:testFilter}"],
       "cwd": "${workspaceFolder}",
       "justMyCode": false
+    },
+    {
+      // Testes de exemplo para aprender o projeto (roteiro em tests/exemplos/README.md). Filtro: "travado", "lambda"...
+      "name": "Pytest: exemplos (filtro -k)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["tests/exemplos", "-x", "-q", "-p", "no:cacheprovider", "-k", "${input:testFilter}"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": false
     }
   ],
   "inputs": [
