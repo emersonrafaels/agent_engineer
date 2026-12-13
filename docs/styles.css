@@ -623,3 +623,29 @@ a.card.clickable h4 { color: var(--text); }
 #findings-body td:nth-child(6) { min-width: 120px; }
 #findings-body code { white-space: normal; overflow-wrap: normal; }
 #findings-body td:first-child { min-width: 170px; }
+
+/* ---------------------------------------------------------------- desenho da arquitetura (SVG embutido, segue o tema) */
+.arch-figure { margin: 14px 0; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-x: auto; }
+.arch-figure figcaption { margin-top: 8px; }
+.arch-svg { display: block; width: 100%; min-width: 760px; height: auto; font-family: var(--font); }
+.arch-svg .app { fill: var(--ai-soft); stroke: var(--ai); stroke-width: 1.5; }
+.arch-svg .dom { fill: var(--rule-soft); stroke: var(--rule); stroke-width: 1.5; }
+.arch-svg .port { fill: var(--surface); stroke: var(--ai); stroke-width: 1.2; }
+.arch-svg .ad { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.2; }
+.arch-svg .ad-dash { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.arch-svg .lib { fill: var(--human-soft); stroke: var(--human); stroke-width: 1.2; }
+.arch-svg .boot { fill: var(--surface-2); stroke: var(--text-3); stroke-width: 1.2; }
+.arch-svg .ln { stroke: var(--text-3); stroke-width: 1.2; fill: none; }
+.arch-svg .ln-dash { stroke: var(--text-3); stroke-width: 1.1; fill: none; stroke-dasharray: 4 4; opacity: .8; }
+.arch-svg .ah { fill: var(--text-3); }
+.arch-svg text { fill: var(--text); font-size: 12px; }
+.arch-svg .tb { font-weight: 650; font-size: 12.5px; }
+.arch-svg .ts { fill: var(--text-2); font-size: 11px; }
+.arch-svg .th { font-weight: 750; font-size: 11px; letter-spacing: .08em; }
+.arch-svg .th-app, .arch-svg .tp { fill: var(--ai); }
+.arch-svg .th-dom { fill: var(--rule); }
+.arch-svg .th-ad { fill: var(--accent-text); }
+.arch-svg .th-lib { fill: var(--human); }
+.arch-svg .tp { font-size: 11.5px; font-weight: 600; }
+.arch-svg .tn { fill: var(--text-2); font-size: 11px; font-style: italic; }
+tr.group td { background: var(--surface-2); font-size: .85rem; }

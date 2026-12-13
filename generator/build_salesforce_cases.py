@@ -870,7 +870,7 @@ CASES.append(bulk_case())
 
 # ------------------------------------------------------------------ SISR: relatório em PDF no formato checklist
 # Boa parte dos fornecedores da SISR manda só um PDF: cada pergunta, a resposta Sim/Não marcada e a foto que a demonstra,
-# sem fotos soltas. As fotos são extraídas do PDF (atest/pdf_photos.py) e analisadas como as outras.
+# sem fotos soltas. As fotos são extraídas do PDF (libs/imaging: imaging.pdf_photos) e analisadas como as outras.
 def report_photo(
     name: str, source: str, crop: tuple[float, float, float, float], desc: str
 ) -> Photo:

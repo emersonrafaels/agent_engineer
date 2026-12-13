@@ -1,6 +1,6 @@
 /* Atest.AI — documentação interativa.
-   Os dados da régua abaixo espelham config/rubric.toml (versão 2026-11-v9) e a conta de atest/score.py e
-   atest/scoring.py. Se a régua mudar, atualize aqui. */
+   Os dados da régua abaixo espelham config/rubric.toml (versão 2026-11-v9) e a conta de atest/domain/score.py e
+   atest/application/stages/scoring.py. Se a régua mudar, atualize aqui. */
 
 "use strict";
 
@@ -222,77 +222,77 @@ const FINDINGS = {
 // ============================================================================ jornada de um chamado
 const STEPS = [
   {
-    t: "Entrada", stage: "Antes da análise", who: ["human"], code: "data/tickets/&lt;id&gt;/ticket.json · atest/repository.py",
+    t: "Entrada", stage: "Antes da análise", who: ["human"], code: "data/tickets/&lt;id&gt;/ticket.json · atest/adapters/outbound/repository.py",
     what: "A agência abre o chamado com <b>categoria</b> e <b>sintoma</b> (do cadastro, como no Salesforce), <b>local</b> e <b>escopo</b> em texto livre; opcionalmente, a <b>descrição da solução</b> e se o problema <b>impede a abertura da agência</b>. O fornecedor envia o <b>orçamento</b> (planilha Excel padrão), <b>fotos</b> e <b>documentos</b> (termo, relatório manuscrito, laudo, print de preço). O chamado chega em um de dois momentos: <b>aprovação do orçamento</b> (antes de executar) ou <b>atestação da execução</b> (depois).",
     input: ["Chamado (esteira SETA/SISR, categoria, sintoma, local, escopo, datas, momento)", "Planilha Excel com abas Chamado e Itens", "Fotos e documentos, em imagem ou PDF"],
     output: ["Chamado carregado e validado (modelo Pydantic Ticket)"],
     example: "Chamado 00482193: “Repintura de paredes e teto do backoffice (aprox. 240 m²)”, momento execução. Orçamento de R$ 12.480 com 4 itens e 6 fotos.",
   },
   {
-    t: "Checklist mínimo", stage: "Etapa 0 · triagem", who: ["rule", "ai"], code: "atest/checklist.py · config/checklists.toml",
+    t: "Checklist mínimo", stage: "Etapa 0 · triagem", who: ["rule", "ai"], code: "atest/application/stages/checklist.py · config/checklists.toml",
     what: "Confere se chegaram as evidências obrigatórias para aquele tipo de serviço e momento. A planilha é lida por <b>regra</b>. As fotos de dentro de <b>relatórios em PDF</b> (formato checklist da SISR) são extraídas e entram como fotos soltas, com a pergunta e a resposta ao lado. Cada foto ou documento é <b>identificado pela IA</b> (o que é, se é antes ou depois, se dá para ler), em lotes de até 20 anexos. A decisão completo/incompleto é <b>regra</b>.",
     input: ["Anexos do chamado", "Regras do checklist por esteira × categoria × tipo de manutenção × momento"],
     output: ["Lista de requisitos atendidos e faltantes", "Se faltar algo: devolução automática com mensagem ao fornecedor, <b>sem score</b>"],
     example: "Troca de 12 luminárias (00523310) sem foto do depois, sem foto das luminárias retiradas e sem termo assinado: devolvido no checklist, nem chega à pessoa analista.",
   },
   {
-    t: "Escopo", stage: "Validação 1 · peso 20", who: ["ai"], code: "atest/scope.py · tarefa scope",
+    t: "Escopo", stage: "Validação 1 · peso 20", who: ["ai"], code: "atest/application/stages/scope.py · tarefa scope",
     what: "A IA traduz o texto livre em <b>critérios de aceite verificáveis</b>: local, ambiente, serviços pedidos, quantidades citadas, que evidência comprovaria o resultado e se faz sentido exigir foto do “antes”. Aponta escopo <b>vago</b> (severidade alta) ou <b>incoerente</b>. Os serviços pedidos viram a lista que o orçamento precisa cobrir.",
     input: ["Categoria, sintoma, local, escopo e descrição da solução"],
     output: ["Leitura estruturada do escopo (contexto das etapas seguintes)", "Apontamentos possíveis: escopo vago, escopo incoerente"],
     example: "“Verificar porta. Urgente.” (00533402) é vago: qual porta? qual defeito? Vira apontamento alto e reduz a confiança.",
   },
   {
-    t: "Chamados da agência", stage: "Possível duplicidade", who: ["rule", "ai"], code: "atest/related.py · tarefa related_tickets",
+    t: "Chamados da agência", stage: "Possível duplicidade", who: ["rule", "ai"], code: "atest/application/stages/related.py · tarefa related_tickets",
     what: "A <b>regra</b> separa os outros chamados da <b>mesma agência</b> (mesmo código; sem código, mesmo nome): os abertos até 60 dias antes ou depois deste e os que seguem abertos, até 12. A <b>IA</b> lê os escopos e diz a chance de cada um ser o mesmo problema. A <b>régua</b> decide: a partir de 70%, <b>possível chamado duplicado</b>, que leva à análise detalhada; entre 40% e 69%, aparece no parecer como relacionado, sem descontar.",
     input: ["Chamado e leitura do escopo", "Chamados da mesma agência na janela de datas ou ainda abertos"],
     output: ["Chance de cada chamado ser o mesmo problema", "Apontamento possível: possível chamado duplicado"],
     example: "Exemplo ilustrativo: a agência abre dois chamados para a mesma infiltração no teto da sala de autoatendimento, com 10 dias de diferença e categorias diferentes: o segundo vai para análise detalhada com o número do primeiro.",
   },
   {
-    t: "Orçamento", stage: "Validação 2 · peso 40", who: ["ai", "rule"], code: "atest/quote.py · tarefa quote_review",
+    t: "Orçamento", stage: "Validação 2 · peso 40", who: ["ai", "rule"], code: "atest/application/stages/quote.py · tarefa quote_review",
     what: "Com o olhar de engenheiro, a IA confere duas coisas: <b>serviço a serviço</b>, se cada serviço pedido tem item que o executa (sem item = falta do fornecedor); e <b>item a item</b>, se o que foi cobrado tem relação com o pedido (aderente, fora do escopo, a justificar), a quantidade máxima plausível e o código equivalente na <b>LPU</b>. Para item <b>Não LPU</b>, a IA indica o item da LPU que faz a mesma função (o <b>similar</b>). As <b>regras</b> comparam preço com a LPU (ou com o similar), procuram duplicidade, conferem planilha × chamado e calculam o <b>valor em questão</b>; item sem nenhuma referência de preço leva no máximo a aprovar com ressalvas.",
     input: ["Itens da planilha", "Leitura do escopo e lista de serviços pedidos", "LPU da esteira (SETA ou SISR)"],
     output: ["Cobertura de cada serviço pedido", "Cada item classificado, com motivo", "Apontamentos de orçamento e valor em questão (R$ e %)"],
     example: "Caso 04159084 (aprovação do orçamento): o chamado pede proteger o quadro, organizar a fiação e desativar uma medição; o orçamento só traz a chapa de acrílico. Dois de três serviços sem item: devolver ao fornecedor.",
   },
   {
-    t: "Fotos", stage: "Validação 3 · peso 40", who: ["ai", "rule"], code: "atest/photos.py · tarefa photos",
+    t: "Fotos", stage: "Validação 3 · peso 40", who: ["ai", "rule"], code: "atest/application/stages/photos.py · tarefa photos",
     what: "A IA olha <b>foto a foto</b> (onde foi tirada, o que mostra, antes ou depois, se é legível, se corresponde ao escopo), <b>conta</b> nas fotos os itens físicos cobrados (peças, luminárias, área) e diz se o resultado está comprovado: <b>sim</b>, <b>em parte</b>, <b>não</b> ou <b>não dá para confirmar</b>. As <b>regras de integridade</b> conferem a data da foto (EXIF) e se ela é cópia de foto de outro chamado (hash perceptual). Fotos extraídas de relatório em PDF são conferidas contra a resposta marcada ao lado. Com muitas fotos, a análise vai em lotes de até 20 desde o início; lote que falha é refeito em lotes menores. Sem leitura, o chamado segue com redutor de confiança.",
     input: ["Fotos do chamado", "Leitura do escopo e itens do orçamento", "Índice de fotos de chamados anteriores"],
     output: ["Leitura de cada foto e contagem por item", "Apontamentos de fotos e de integridade"],
     example: "Caso 04164650 (piso quebrado): as fotos somam 9 peças, cerca de 3,2 m², contra 4,6 m² cobrados em demolição, piso e rejunte: quantidade acima do que as fotos mostram.",
   },
   {
-    t: "Documentos", stage: "Validação 3 · leitura por OCR", who: ["ai", "rule"], code: "atest/documents.py · tarefa documents",
+    t: "Documentos", stage: "Validação 3 · leitura por OCR", who: ["ai", "rule"], code: "atest/application/stages/documents.py · tarefa documents",
     what: "A IA <b>transcreve</b> cada documento anexado, inclusive manuscrito ou em PDF, e extrai data e horário do atendimento, agência, problema, solução, assinatura e preços. As regras apontam documento ilegível, de outro chamado, com data fora da janela do chamado, <b>preço de mercado</b> abaixo do cobrado e, na aprovação do orçamento, <b>serviço já executado</b> antes da aprovação.",
     input: ["PDFs e fotos identificadas como documento", "Chamado e itens do orçamento (para ligar preço a item)"],
     output: ["Transcrição e campos lidos de cada documento", "Divergências com o chamado", "Apontamentos de documentos"],
     example: "Em 04159084, o fornecedor anexou um print de anúncio com o preço da chapa: o item 1 foi cobrado acima do valor de mercado mais a tolerância de 25%.",
   },
   {
-    t: "Categoria e solução", stage: "Coerência · com todas as evidências", who: ["ai", "rule"], code: "atest/coherence.py · tarefa coherence",
+    t: "Categoria e solução", stage: "Coerência · com todas as evidências", who: ["ai", "rule"], code: "atest/application/stages/coherence.py · tarefa coherence",
     what: "Com <b>tudo</b> o que as etapas anteriores leram (escopo, orçamento, fotos, documentos e respostas de relatório), a <b>IA</b> responde duas perguntas de engenheiro: a <b>categoria e o sintoma</b> servem para o problema que as evidências mostram, e qual é a <b>causa</b> (vandalismo, desastre natural, desgaste ou falha)? A <b>solução</b> proposta ou feita trata a causa: sim, em parte ou não? A <b>régua</b> decide o peso de cada resposta.",
     input: ["Resumo do chamado e leituras de escopo, orçamento, fotos e documentos", "Categorias e sintomas do cadastro"],
     output: ["Causa, categoria e sintoma sugeridos, solução × problema", "Apontamentos possíveis: causa especial errada (análise detalhada), categoria ou sintoma errados (ressalva), solução que não resolve (devolve) ou resolve só parte (ressalva)"],
     example: "Exemplo ilustrativo: câmera com a lente estilhaçada e o suporte arrancado, aberta como “Sem imagem”: a causa é vandalismo, que tem tratamento próprio (B.O., seguro). Vai para análise detalhada com o sintoma sugerido.",
   },
   {
-    t: "Score", stage: "Régua", who: ["rule"], code: "atest/score.py · atest/scoring.py · config/rubric.toml",
+    t: "Score", stage: "Régua", who: ["rule"], code: "atest/domain/score.py · atest/application/stages/scoring.py · config/rubric.toml",
     what: "A <b>régua</b> transforma os apontamentos em nota por validação, score de 0 a 100, nível de confiança e recomendação. <b>O modelo não dá nota.</b> O desconto é <b>proporcional</b> ao que o problema atinge (1 foto ruim em 6 pesa menos que 6 em 6), o valor em questão <b>limita</b> a nota de Orçamento e faltas do fornecedor <b>devolvem</b> o chamado qualquer que seja a nota.",
     input: ["Todos os apontamentos", "O que foi enviado (fotos, itens, documentos, serviços pedidos, valor)", "Régua da esteira (pesos 20/40/40, severidades, faixas 85/70)"],
     output: ["Notas, score, confiança, recomendação e motivo"],
     example: "00482193: escopo 100, orçamento 70, fotos 59 → score 72. Como há item fora do escopo (falta do fornecedor), a recomendação é Devolver.",
   },
   {
-    t: "Parecer", stage: "Redação", who: ["ai"], code: "atest/assessment.py · tarefa assessment",
+    t: "Parecer", stage: "Redação", who: ["ai"], code: "atest/application/stages/assessment.py · tarefa assessment",
     what: "A IA <b>redige</b> o parecer como o engenheiro que aprova o orçamento explicaria. A primeira frase repete a recomendação da régua com as mesmas palavras (“Recomendo aprovar com ressalvas: …”), depois vêm o motivo principal, o <b>racional técnico</b> (cobertura de cada serviço, contagem nas fotos, preço × referência) e a mensagem ao fornecedor. Ela não muda a decisão. Se a redação falhar, um texto por regra é usado: o parecer nunca deixa de sair.",
     input: ["Resultado da régua, apontamentos, observações e racional técnico das etapas"],
     output: ["Resumo (3 a 4 frases)", "Mensagem ao fornecedor (uma ação por apontamento)"],
     example: "“Recomendo devolver ao fornecedor: o orçamento tem só a chapa de acrílico (item 1) e não traz item para organizar a fiação do quadro nem para desativar a medição, ambos pedidos no chamado.” (04159084)",
   },
   {
-    t: "Pessoa analista", stage: "Depois da análise", who: ["human"], code: "panel/ · atest/api.py · tabelas feedbacks e finding_feedbacks",
+    t: "Pessoa analista", stage: "Depois da análise", who: ["human"], code: "panel/ · atest/adapters/inbound/http/routes/ · tabelas feedbacks e finding_feedbacks",
     what: "Modo <b>copiloto</b>: no painel, a pessoa analista abre o parecer em <b>Resumo</b> (o essencial para decidir) ou <b>Completo</b> (cada evidência, na ordem do fluxo), vê <b>o que o engenheiro conferiu</b> (cobertura, quantidade, preço e fotos, cada um com o resultado e um atalho para a evidência), a <b>conta do score explicada</b> e a evidência de cada apontamento, e decide. Pode <b>aceitar</b>, <b>ajustar</b> ou <b>discordar</b> do parecer e marcar cada apontamento como <b>procedente ou improcedente</b>; o painel refaz a conta sem o apontamento descartado. Tudo fica gravado e vira dado rotulado para a próxima validação.",
     input: ["Parecer com evidências"],
     output: ["Decisão final", "Feedback do parecer e de cada apontamento"],
@@ -663,7 +663,7 @@ function initFindingsTable() {
   render();
 }
 
-// ============================================================================ simulador da régua (espelha atest/score.py e atest/scoring.py)
+// ============================================================================ simulador da régua (espelha atest/domain/score.py e atest/application/stages/scoring.py)
 // selected: { tipo: fração atingida em % (ignorada nos tipos "whole") }
 function applicable(k, phase, moment) {
   const f = FINDINGS[k];

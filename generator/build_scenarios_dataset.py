@@ -5,7 +5,7 @@ de problema (escopo mal preenchido, orçamento com vários erros, foto de outro 
 chamado, fácil de achar. O gabarito sai da régua, como na validação, e grava o cenário (`scenario`) para o painel.
 
 No fim, escreve `docs/cenarios.md`: o catálogo e, para cada tipo de cenário, os chamados de TODOS os conjuntos que o
-trazem (etiquetas de `atest/scenarios.py`). Rode depois dos outros geradores:
+trazem (etiquetas de `atest/application/scenarios.py`). Rode depois dos outros geradores:
 
     python generator/build_demo_dataset.py --clean
     python generator/build_validation_dataset.py

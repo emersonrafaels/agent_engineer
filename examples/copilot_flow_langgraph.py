@@ -1,7 +1,7 @@
 """Exemplo: onde o LangGraph entra no Atest.AI.
 
 A análise de um chamado (checklist → escopo → orçamento → fotos → score → parecer) é uma sequência fixa, com regras
-determinísticas e saídas estruturadas: um orquestrador simples em Python (atest/pipeline.py) resolve, e o LangGraph só
+determinísticas e saídas estruturadas: um orquestrador simples em Python (atest/application/pipeline.py) resolve, e o LangGraph só
 acrescentaria dependências. O LangGraph passa a valer a pena no fluxo EM VOLTA da análise, que tem o que ele resolve bem:
 
 - pausa para decisão humana (modo copiloto) que pode levar horas ou dias, sem prender processo: `interrupt()`;
@@ -23,10 +23,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from atest.batch import ComponentFactory  # noqa: E402
-from atest.config import load_settings  # noqa: E402
+from atest.adapters.outbound.config_loader import load_settings  # noqa: E402
+from atest.adapters.outbound.repository import load_ticket  # noqa: E402
+from atest.bootstrap import ComponentFactory  # noqa: E402
 from atest.domain import Recommendation  # noqa: E402
-from atest.repository import load_ticket  # noqa: E402
 
 TICKET = "00533402"  # "Verificar porta. Urgente." + foto ilegível → análise detalhada
 

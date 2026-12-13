@@ -63,29 +63,44 @@ Outros comandos:
 
 Hexagonal (portas e adaptadores), com as capacidades genéricas em pacotes reutilizáveis:
 
-```
-                 ┌──────────────────────── adapters/inbound ────────────────────────┐
-                 │  cli.py (main.py)   lambda_handler.py   http/ (FastAPI do painel) │
-                 └───────────────────────────────┬──────────────────────────────────┘
-                                                 │ bootstrap.py (composition root)
-                 ┌────────────────────────── application ───────────────────────────┐
-                 │  BatchRunner · ValidationReporter · Backtest · Orchestrator       │
-                 │  stages/: Checklist → Escopo → Chamados da agência → Orçamento    │
-                 │           → Contrato → Fotos → Documentos → Coerência → Score     │
-                 │           → Parecer        LlmSession · telemetria · settings     │
-                 │  ports.py: TicketSource · MediaPort · PhotoIndexPort ·            │
-                 │            ContractRepository · TicketRepository · RunStore       │
-                 │  ┌─────────────────────────── domain ──────────────────────────┐  │
-                 │  │ modelos (Ticket, Quote, Finding, Assessment), régua (score), │  │
-                 │  │ schemas das saídas do LLM, textos — só stdlib + pydantic     │  │
-                 │  └──────────────────────────────────────────────────────────────┘  │
-                 └───────────────────────────────┬──────────────────────────────────┘
-                 ┌──────────────────────── adapters/outbound ───────────────────────┐
-                 │ repository (pastas + Excel) · sqlite_store · attachments/media ·  │
-                 │ photo_index · contracts_fs · config_loader (Dynaconf) · llm ·     │
-                 │ simulated_llm · telemetry (texto em português) · planilhas        │
-                 └──────────────────────────────────────────────────────────────────┘
-libs/ (reutilizáveis, nunca importam atest): obslog (logs) · llm_gateway (provedores, cache, lote) · imaging (fotos)
+![Arquitetura hexagonal do Atest.AI: domínio no centro, aplicação em volta com as portas, adaptadores de entrada à esquerda e de saída à direita, bootstrap em cima e as libs reutilizáveis embaixo](docs/architecture/arquitetura-hexagonal.svg)
+
+| Anel | Onde | O que tem | Pode importar |
+|---|---|---|---|
+| Domínio | `atest/domain/` | Ticket, Quote, Finding, Assessment, Rubric, régua (`ScoreCalculator`), schemas do LLM, textos | stdlib e pydantic |
+| Aplicação | `atest/application/` | Orchestrator, as 10 etapas (`stages/`), BatchRunner, validação, backtest, `LlmSession`, telemetria, schema da configuração e as **portas** (`ports.py`) | domínio, aplicação, `obslog`, `llm_gateway.contract`, `llm_gateway.deadline` |
+| Adaptadores de entrada | `atest/adapters/inbound/` | CLI (`cli.py`, chamado pelo `main.py`), Lambda (`lambda_handler.py`), API do painel (`http/`) | tudo |
+| Adaptadores de saída | `atest/adapters/outbound/` | pastas e Excel, SQLite, anexos, índice de fotos, contratos, Dynaconf, clientes de LLM, simulado, texto do log | tudo |
+| Composition root | `atest/bootstrap.py` | `ComponentFactory` e os adaptadores padrão das portas | tudo |
+| Libs | `libs/obslog`, `libs/llm_gateway`, `libs/imaging` | log estruturado; provedores de LLM com cache, contingência e lote; fotos | nunca `atest` |
+
+O caminho de um chamado, com cada travessia de porta:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant In as Entrada<br/>(cli · lambda · http)
+    participant Boot as bootstrap<br/>ComponentFactory
+    participant Orq as Orchestrator<br/>(aplicação)
+    participant Et as Etapas<br/>(stages/)
+    participant Dom as Domínio<br/>(régua, modelos)
+    participant Out as Adaptadores de saída
+    participant GW as libs/llm_gateway
+
+    In->>Boot: orchestrator(cfg)
+    Boot-->>In: Orchestrator com LlmClient, PhotoIndex e StagePorts de arquivo
+    In->>Orq: analyze(ticket)
+    loop cada etapa, em ordem (até uma preencher ctx.halt)
+        Orq->>Et: run(ctx)
+        Et->>Out: porta: TicketSource.quote · MediaPort.parts · ContractRepository.find · PhotoIndexPort.find
+        Out-->>Et: orçamento, anexos, contrato, fotos parecidas
+        Et->>Out: porta LlmClient.structured (pela LlmSession)
+        Out->>GW: GatewayClient: cache → provedor → contingência
+        GW-->>Et: saída Pydantic validada + registro da chamada
+        Et->>Dom: apontamentos (scorer.finding), régua da esteira
+    end
+    Orq-->>In: Assessment (parecer + rastro das chamadas)
+    Note over Orq,Out: no lote, o BatchRunner (aplicação) grava cada parecer pela porta RunStore (SQLite) e escreve output/runs
 ```
 
 - **Regra de dependência**, verificada por `tests/test_architecture.py`: o domínio só importa stdlib e pydantic; a
@@ -98,7 +113,9 @@ libs/ (reutilizáveis, nunca importam atest): obslog (logs) · llm_gateway (prov
   recebe os adaptadores de arquivo (`register_defaults`, chamado sob demanda pelo carregador da configuração).
 - **Caminhos antigos** (`atest.config`, `atest.photos`, `atest.providers`...) continuam funcionando como atalhos
   para o módulo novo, para os testes, o gerador e scripts de fora.
-- **Reuso em outro projeto**: `pip install "git+<repo>#subdirectory=libs/llm_gateway"` (idem `obslog`, `imaging`).
+- **Reuso em outro projeto**: `pip install "llm-gateway @ git+<repo>#subdirectory=libs/llm_gateway"` (idem `obslog`,
+  `imaging`); cada lib tem um README com exemplo: [obslog](libs/obslog/README.md),
+  [llm_gateway](libs/llm_gateway/README.md), [imaging](libs/imaging/README.md).
   Neste repositório as libs não precisam ser instaladas: `atest/__init__.py` põe `libs/*/src` no caminho de import.
   No pacote da Lambda, inclua `libs/*/src` junto com `atest/`.
 

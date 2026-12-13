@@ -201,6 +201,7 @@
         <tr><td class="nowrap">27/11</td><td><b>Categoria e solução</b> (régua v14, prompts v23). Nova etapa depois dos documentos: com todas as evidências, o modelo diz a causa (vandalismo, desastre natural, desgaste ou falha), se a categoria e o sintoma servem e se a solução resolve o problema. Novos sintomas no cadastro: Vandalismo e Desastre natural.</td><td>Quatro apontamentos novos: causa especial com categoria errada (<b>análise detalhada</b>), categoria ou sintoma errados (ressalva), solução que não resolve (<b>devolve</b>) e solução que resolve só parte (ressalva).</td></tr>
         <tr><td class="nowrap">28/11</td><td><b>Estilo Lambda.</b> <code>main.lambda_handler</code> recebe um chamado (pelo número ou com os anexos no próprio evento), analisa e devolve o parecer em JSON. Localmente: <code>python main.py --ticket &lt;id&gt;</code> ou <code>--event evento.json</code>.</td><td>Integra a análise a outro sistema (Salesforce, fila, API Gateway) sem o painel.</td></tr>
         <tr><td class="nowrap">28/11</td><td><b>Porta do painel pela linha de comando:</b> <code>python main.py --port 8080</code>.</td><td>—</td></tr>
+        <tr><td class="nowrap">12/12</td><td><b>Código em arquitetura hexagonal</b> com pacotes reutilizáveis. Domínio e casos de uso ficam no centro, sem infraestrutura; arquivos, banco, planilhas, API e provedores de LLM viram adaptadores ligados por portas; logs (<code>obslog</code>), gateway de LLM (<code>llm_gateway</code>) e fotos (<code>imaging</code>) viram pacotes em <code>libs/</code>, instaláveis em outros projetos. Veja <a href="#codigo">Fluxo do código</a>.</td><td>Nenhum: só reorganização. O lote simulado dá o mesmo parecer nos 158 chamados, e as rotas do painel e o cache de LLM não mudaram.</td></tr>
       </tbody>
     </table></div>
     <p class="small muted">Com essas mudanças, a régua passou de 25 para 33 tipos de apontamento e ganhou duas regras de recomendação: apontamento que pede <b>análise detalhada</b> (vem logo depois da trava de integridade) e apontamento de <b>ressalva</b> (impede “aprovar” direto). Veja <a href="#regua">Régua</a>.</p>
@@ -383,9 +384,9 @@ python main.py --event evento.json     # evento completo ("-" lê da entrada pad
         <tr><td>Comparação com a <span class="term" tabindex="0" data-tip="Lista de Preços Unitários: tabela com código, descrição, unidade e preço de cada serviço, por esteira.">LPU</span></td><td>Preço acima da referência + 10% (só quando a unidade bate). Item marcado “fora da LPU” é comparado com o <b>item similar</b> que o modelo indicar; sem similar e sem preço de mercado, vira “preço sem referência”</td><td><code>data/references/lpu_*.csv</code> · <code>quote.py</code></td></tr>
         <tr><td>Similaridade de texto (<code>SequenceMatcher</code>)</td><td>Duplicidade: mesma unidade, quantidade e preço e descrição ≥ 80% parecida</td><td><code>difflib</code> · <code>quote.py</code></td></tr>
         <tr><td>Seleção dos itens contáveis</td><td>Itens em m², m, m³ ou por peça (mais de uma), exceto deslocamento, visita, mão de obra, taxa: esses a IA precisa contar nas fotos</td><td><code>photos.countable_items</code></td></tr>
-        <tr><td><span class="term" tabindex="0" data-tip="Impressão digital de uma imagem que muda pouco quando a imagem é comprimida, redimensionada ou levemente recortada. Duas fotos iguais têm hashes próximos.">Hash perceptual</span> (phash + dhash) com recortes de borda</td><td>Foto reaproveitada de chamado anterior, mesmo reenviada por WhatsApp ou recortada</td><td><code>imagehash</code> · <code>attachments.py</code>, <code>photos.py</code></td></tr>
-        <tr><td>Nível de detalhe da imagem</td><td>Foto escura/tremida exige limite de semelhança mais estrito</td><td><code>Pillow</code> · <code>attachments.detail_level</code></td></tr>
-        <tr><td>Extração de fotos de PDF (posição na página)</td><td>Fotos de relatório no formato checklist viram anexos de foto, com a pergunta e a resposta ao lado; logos, ícones e imagens repetidas ficam de fora. Cache por PDF (<code>&lt;pdf&gt;.fotos.json</code>)</td><td><code>pypdf</code> · <code>pdf_photos.py</code></td></tr>
+        <tr><td><span class="term" tabindex="0" data-tip="Impressão digital de uma imagem que muda pouco quando a imagem é comprimida, redimensionada ou levemente recortada. Duas fotos iguais têm hashes próximos.">Hash perceptual</span> (phash + dhash) com recortes de borda</td><td>Foto reaproveitada de chamado anterior, mesmo reenviada por WhatsApp ou recortada</td><td><code>imagehash</code> · <code>libs/imaging</code> (<code>hashes.py</code>), <code>stages/photos.py</code></td></tr>
+        <tr><td>Nível de detalhe da imagem</td><td>Foto escura/tremida exige limite de semelhança mais estrito</td><td><code>Pillow</code> · <code>imaging.detail_level</code></td></tr>
+        <tr><td>Extração de fotos de PDF (posição na página)</td><td>Fotos de relatório no formato checklist viram anexos de foto, com a pergunta e a resposta ao lado; logos, ícones e imagens repetidas ficam de fora. Cache por PDF (<code>&lt;pdf&gt;.fotos.json</code>)</td><td><code>pypdf</code> · <code>imaging/pdf_photos.py</code></td></tr>
         <tr><td>Data <span class="term" tabindex="0" data-tip="Metadados gravados pela câmera dentro do arquivo da foto, como data e hora em que foi tirada.">EXIF</span> e data escrita nos documentos</td><td>Foto ou atendimento fora do período do chamado (tolerância de 1 dia)</td><td><code>attachments.exif_date</code> · <code>documents.parse_date</code></td></tr>
         <tr><td>Linguagem simples</td><td>Tira dos textos do modelo nomes de campos internos, termos em inglês e marcação de ferramenta que vaze</td><td><code>formatting.plain_language</code></td></tr>
         <tr><td>Régua de score</td><td>Descontos proporcionais, notas, score, confiança, recomendação</td><td><code>score.py</code> · <code>scoring.py</code> · <code>config/rubric.toml</code></td></tr>
@@ -401,43 +402,43 @@ python main.py --event evento.json     # evento completo ("-" lê da entrada pad
     <div class="flow">
       <div class="flow-row header"><div class="flow-head">Etapa</div><div class="flow-head">IA (chamada ao modelo)</div><div class="flow-head">Regra (determinístico)</div></div>
       <div class="flow-row">
-        <div class="flow-stage">0 · Checklist<small>checklist.py</small></div>
+        <div class="flow-stage">0 · Checklist<small>stages/checklist.py</small></div>
         <div class="lane ai"><b>identify_attachments · rápido · visão</b>Cada foto/PDF → categoria, momento, legível, descrição curta</div>
         <div class="lane rule"><b>read_quote + checklists</b>Planilha lida por regra; requisitos atendidos? Incompleto → <b>encerra</b> (sem score)</div>
       </div>
       <div class="flow-arrow">↓ segue só se completo</div>
       <div class="flow-row">
-        <div class="flow-stage">1 · Escopo<small>scope.py</small></div>
+        <div class="flow-stage">1 · Escopo<small>stages/scope.py</small></div>
         <div class="lane ai"><b>scope · principal · texto</b>Local, ambiente, serviços pedidos, quantidades, critérios de aceite, evidências esperadas, “antes” aplicável, vago?, coerente?</div>
         <div class="lane empty">—</div>
       </div>
       <div class="flow-arrow">↓ leitura do escopo e serviços pedidos vão como contexto</div>
       <div class="flow-row">
-        <div class="flow-stage">2 · Chamados da agência<small>related.py</small></div>
+        <div class="flow-stage">2 · Chamados da agência<small>stages/related.py</small></div>
         <div class="lane ai"><b>related_tickets · rápido · texto</b>Para cada chamado da mesma agência: mesmo problema, relacionado ou diferente, com a chance (0–100%)</div>
         <div class="lane rule"><b>Seleção e decisão</b>Mesma agência, janela de 60 dias ou ainda aberto, até 12; ≥ 70% → possível duplicado; ≥ 40% → relacionado</div>
       </div>
       <div class="flow-arrow">↓</div>
       <div class="flow-row">
-        <div class="flow-stage">3 · Orçamento<small>quote.py</small></div>
+        <div class="flow-stage">3 · Orçamento<small>stages/quote.py</small></div>
         <div class="lane ai"><b>quote_review · principal · texto + LPU</b>Cobertura de cada serviço pedido; por item: classificação, motivo, quantidade máx., duplicado de, código LPU e, se Não LPU, código do similar</div>
         <div class="lane rule"><b>Regras de orçamento</b>Serviço sem item, preço × LPU ou × similar, preço sem referência, duplicidade textual, planilha × chamado, excedente, valor em questão</div>
       </div>
       <div class="flow-arrow">↓ itens do orçamento vão como contexto</div>
       <div class="flow-row">
-        <div class="flow-stage">4 · Fotos<small>photos.py</small></div>
+        <div class="flow-stage">4 · Fotos<small>stages/photos.py</small></div>
         <div class="lane ai"><b>photos · principal · visão · lotes de até 20</b>Por foto: ambiente, o que mostra, momento, legível, corresponde?, contradiz a resposta do relatório?. No conjunto: o problema, há antes?, resultado comprovado (sim/em parte/não/indeterminado), itens sem foto, contagem por item</div>
         <div class="lane rule"><b>Contagem e integridade</b>Cobrado × contado (+25%); data EXIF e hash perceptual (fase 2)</div>
       </div>
       <div class="flow-arrow">↓</div>
       <div class="flow-row">
-        <div class="flow-stage">5 · Documentos<small>documents.py</small></div>
+        <div class="flow-stage">5 · Documentos<small>stages/documents.py</small></div>
         <div class="lane ai"><b>documents · principal · visão/PDF</b>Transcrição, tipo, emissor, data e horário, agência, problema, solução, assinatura, já executado?, preços, perguntas e respostas de relatório checklist, corresponde ao chamado?</div>
         <div class="lane rule"><b>Regras de documentos</b>Data na janela do chamado, preço de mercado (+25%), serviço antes da aprovação</div>
       </div>
       <div class="flow-arrow">↓ todas as leituras</div>
       <div class="flow-row">
-        <div class="flow-stage">6 · Categoria e solução<small>coherence.py</small></div>
+        <div class="flow-stage">6 · Categoria e solução<small>stages/coherence.py</small></div>
         <div class="lane ai"><b>coherence · principal · texto</b>Problema relatado, causa (vandalismo, desastre natural, desgaste ou falha, outra, indeterminada), categoria e sintoma servem?, sugestões, a solução resolve? (sim/em parte/não/indeterminado)</div>
         <div class="lane rule"><b>Causas especiais</b>Causa vista × causa do chamado (<code>rubric.special_causes</code>); escolhe o apontamento</div>
       </div>
@@ -449,7 +450,7 @@ python main.py --event evento.json     # evento completo ("-" lê da entrada pad
       </div>
       <div class="flow-arrow">↓ resultado da régua + racional técnico</div>
       <div class="flow-row">
-        <div class="flow-stage">8 · Parecer<small>assessment.py</small></div>
+        <div class="flow-stage">8 · Parecer<small>stages/assessment.py</small></div>
         <div class="lane ai"><b>assessment · rápido · texto</b>Resumo como o engenheiro explicaria e mensagem ao fornecedor</div>
         <div class="lane rule"><b>Plano B</b>Se a chamada falhar, texto por modelo fixo (<code>AssessmentWriter.from_template</code>)</div>
       </div>
@@ -468,7 +469,7 @@ python main.py --event evento.json     # evento completo ("-" lê da entrada pad
       <span class="node">LlmCall (rastro + custo)</span>
     </div>
     <ul>
-      <li><b>Saída estruturada sempre:</b> cada tarefa pede um formato Pydantic (<code>atest/llm_schemas.py</code>), convertido em JSON Schema. As descrições dos campos são instruções ao modelo. Campos extras são proibidos.</li>
+      <li><b>Saída estruturada sempre:</b> cada tarefa pede um formato Pydantic (<code>atest/domain/llm_schemas.py</code>), convertido em JSON Schema. As descrições dos campos são instruções ao modelo. Campos extras são proibidos.</li>
       <li><b>Prompts em configuração:</b> <code>config/prompts.toml</code> (versão 2026-11-v23), em português: o preâmbulo do engenheiro (<code>engineer</code>) mais o prompt de cada tarefa.</li>
       <li><b>Tempo limite por chamada:</b> 45 s + 6 s por imagem + 20 s por PDF + 8 s por mil tokens de resposta, entre 60 s e 600 s. Um vigia avisa no terminal a cada 30 s de espera e encerra o chamado com “API fora do ar ou travada” se passar de cerca de 2× o limite.</li>
       <li><b>Resposta cortada:</b> nova tentativa com o dobro do limite de tokens.</li>
@@ -480,7 +481,7 @@ python main.py --event evento.json     # evento completo ("-" lê da entrada pad
     </ul>
 
     <details class="tech"><summary>Detalhe técnico: o que o modelo devolve em cada tarefa <span class="badge">schemas</span></summary>
-<pre><code># atest/llm_schemas.py (resumido)
+<pre><code># atest/domain/llm_schemas.py (resumido)
 AttachmentIdentification.attachments[]: index, category, moment, readable, short_description
 ScopeReading: local, environment, equipment, requested_services[], mentioned_quantities[],
               acceptance_criteria[], expected_evidence[], before_evidence_applicable,
@@ -675,7 +676,7 @@ AssessmentText: summary, supplier_message</code></pre>
     <div class="callout info"><strong>Absorção</strong><p>Quando dois tipos são o mesmo problema visto por ângulos diferentes, o mais amplo absorve o outro: “sem foto do serviço concluído” absorve “foto não corresponde ao escopo”; “categoria ou sintoma errados” absorve “escopo incoerente”; e “vandalismo ou desastre natural com categoria errada” absorve os dois. O absorvido continua como evidência, mas não desconta. Se a pessoa analista marcar o mais amplo como improcedente, o painel refaz a conta.</p></div>
 
     <h3>Simulador</h3>
-    <p class="muted">Marque apontamentos, ajuste quanto cada um atinge ou escolha um caso real. A conta é a mesma do código (<code>atest/score.py</code>): os 33 tipos e suas regras batem com <code>config/rubric.toml</code> v14, e 508 combinações aleatórias deram o mesmo score, confiança e recomendação da régua em Python (conferido em 28/11/2026).</p>
+    <p class="muted">Marque apontamentos, ajuste quanto cada um atinge ou escolha um caso real. A conta é a mesma do código (<code>atest/domain/score.py</code>): os 33 tipos e suas regras batem com <code>config/rubric.toml</code> v14, e 508 combinações aleatórias deram o mesmo score, confiança e recomendação da régua em Python (conferido em 28/11/2026).</p>
     <div id="simulator">
       <div class="presets" id="sim-presets"></div>
       <div class="sim">
@@ -897,72 +898,238 @@ AssessmentText: summary, supplier_message</code></pre>
   <!-- ================================================================== CÓDIGO -->
   <section class="doc" id="codigo" data-roles="ds eng">
     <div class="section-head"><h2>Fluxo do código</h2><div class="tags"><span class="tag">Ciência de dados</span><span class="tag">Engenharia</span></div></div>
-    <p>Python com tipagem e Pydantic v2. Sem argumentos, o ponto de entrada faz o que a configuração mandar; <code>--port</code> troca a porta do painel e <code>--ticket</code>/<code>--event</code> rodam um chamado no estilo Lambda. O pipeline é uma <b>lista de etapas</b> que compartilham um contexto; trocar, remover ou acrescentar uma etapa é passar outra lista ao orquestrador.</p>
+    <p>Python com tipagem e Pydantic v2, em <b>arquitetura hexagonal</b> (portas e adaptadores). No centro ficam as regras do negócio (domínio) e os casos de uso (aplicação), sem nenhuma infraestrutura. Arquivos, planilhas, banco, HTTP e provedores de LLM ficam nas bordas, como <b>adaptadores</b>, e a aplicação fala com eles só por <b>portas</b> (interfaces). O que serve a outros projetos (logs, gateway de LLM, tratamento de fotos) virou <b>pacote reutilizável</b> em <code>libs/</code>.</p>
 
-<div class="tree"><span class="k">python main.py [--port N]</span>
- └─ load_settings()                       <span class="c"># config.py: Dynaconf (TOML + settings.local + env ATEST_*) → Settings</span>
-     └─ --port → panel.port                <span class="c"># só a porta muda; o resto vem dos TOML</span>
-     └─ versões salvas no portal por cima   <span class="c"># admin.py: config_versions (régua, checklist, cadastro)</span>
- └─ Application.run()                     <span class="c"># main.py, escolhe por [execution].action</span>
-     ├─ "panel"    → api.create_app() + uvicorn   <span class="c"># FastAPI + painel React (panel/dist) + portal</span>
+    <h3>Desenho da arquitetura</h3>
+    <figure class="arch-figure">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1064 664" class="arch-svg" role="img" aria-labelledby="arch-title arch-desc">
+      <title id="arch-title">Arquitetura hexagonal do Atest.AI</title>
+      <desc id="arch-desc">Domínio no centro, aplicação em volta com as portas na borda direita, adaptadores de entrada à esquerda, adaptadores de saída à direita, o bootstrap em cima ligando os dois lados e as libs reutilizáveis embaixo.</desc>
+      <defs><marker id="arch-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+      <rect x="330" y="14" width="320" height="44" rx="8" class="boot"/>
+      <text x="490.0" y="33.0" class="tb" text-anchor="middle">bootstrap.py — composition root</text>
+      <text x="490.0" y="48.0" class="ts" text-anchor="middle">monta o ComponentFactory e liga cada porta a um adaptador</text>
+      <path class="ln-dash" d="M330,36 H112 V96" marker-end="url(#arch-ah)"/>
+      <path class="ln-dash" d="M650,36 H953 V96" marker-end="url(#arch-ah)"/>
+      <polygon class="app" points="262,318 377,104 603,104 718,318 603,532 377,532"/>
+      <polygon class="dom" points="378,318 432,224 548,224 602,318 548,412 432,412"/>
+      <text x="490" y="134" class="th th-app" text-anchor="middle">APLICAÇÃO · atest/application</text>
+      <text x="490" y="155" class="t" text-anchor="middle">Orchestrator.analyze · BatchRunner.run</text>
+      <text x="490" y="171" class="t" text-anchor="middle">validação · backtest · avaliação</text>
+      <text x="490" y="190" class="ts" text-anchor="middle">stages/: checklist → escopo → agência →</text>
+      <text x="490" y="203" class="ts" text-anchor="middle">orçamento → contrato → fotos → documentos</text>
+      <text x="490" y="216" class="ts" text-anchor="middle">→ coerência → score → parecer</text>
+      <text x="490" y="266" class="th th-dom" text-anchor="middle">DOMÍNIO · atest/domain</text>
+      <text x="490" y="290" class="t" text-anchor="middle">Ticket · Quote · Finding</text>
+      <text x="490" y="307" class="t" text-anchor="middle">Assessment · Rubric</text>
+      <text x="490" y="324" class="t" text-anchor="middle">régua (score) · schemas do LLM</text>
+      <text x="490" y="346" class="tn" text-anchor="middle">só stdlib + pydantic</text>
+      <text x="490" y="436" class="t" text-anchor="middle">LlmSession (modelo por tarefa, tempo limite, custo)</text>
+      <text x="490" y="453" class="t" text-anchor="middle">telemetria (obslog) · settings (schema Pydantic)</text>
+      <text x="490" y="474" class="tp" text-anchor="middle">ports.py — Protocols + DEFAULTS</text>
+      <text x="490" y="491" class="tn" text-anchor="middle">sem arquivo, SQL, HTTP ou SDK</text>
+      <text x="112" y="112" class="th th-ad" text-anchor="middle">ENTRADA · adapters/inbound</text>
+      <rect x="18" y="148" width="188" height="44" rx="8" class="ad"/>
+      <text x="112.0" y="167.0" class="tb" text-anchor="middle">CLI</text>
+      <text x="112.0" y="182.0" class="ts" text-anchor="middle">main.py → cli.py</text>
+      <path class="ln" d="M206,170 H356" marker-end="url(#arch-ah)"/>
+      <rect x="18" y="204" width="188" height="44" rx="8" class="ad"/>
+      <text x="112.0" y="223.0" class="tb" text-anchor="middle">Lambda</text>
+      <text x="112.0" y="238.0" class="ts" text-anchor="middle">lambda_handler.py</text>
+      <path class="ln" d="M206,226 H325" marker-end="url(#arch-ah)"/>
+      <rect x="18" y="260" width="188" height="44" rx="8" class="ad"/>
+      <text x="112.0" y="279.0" class="tb" text-anchor="middle">Painel HTTP</text>
+      <text x="112.0" y="294.0" class="ts" text-anchor="middle">http/app · routes/ (FastAPI)</text>
+      <path class="ln" d="M206,282 H295" marker-end="url(#arch-ah)"/>
+      <rect x="18" y="324" width="188" height="44" rx="8" class="ad-dash"/>
+      <text x="112" y="343" class="tb" text-anchor="middle">Worker da fila (to be)</text>
+      <text x="112" y="358" class="ts" text-anchor="middle">mais um adaptador, mesma aplicação</text>
+      <path class="ln-dash" d="M206,346 H291" marker-end="url(#arch-ah)"/>
+      <text x="112" y="398" class="tn" text-anchor="middle">chamam os casos de uso</text>
+      <text x="953" y="112" class="th th-ad" text-anchor="middle">SAÍDA · adapters/outbound</text>
+      <rect x="607" y="127" width="136" height="22" rx="11" class="port"/>
+      <text x="675" y="142" class="tp" text-anchor="middle">TicketSource</text>
+      <path class="ln" d="M860,138 H745" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="116" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="135.0" class="tb" text-anchor="middle">repository + fs_tickets</text>
+      <text x="955.0" y="150.0" class="ts" text-anchor="middle">pastas e planilhas Excel</text>
+      <rect x="635" y="179" width="136" height="22" rx="11" class="port"/>
+      <text x="703" y="194" class="tp" text-anchor="middle">MediaPort</text>
+      <path class="ln" d="M860,190 H773" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="168" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="187.0" class="tb" text-anchor="middle">media · attachments</text>
+      <text x="955.0" y="202.0" class="ts" text-anchor="middle">fotos em JPEG, PDFs, EXIF</text>
+      <rect x="663" y="231" width="136" height="22" rx="11" class="port"/>
+      <text x="731" y="246" class="tp" text-anchor="middle">PhotoIndexPort</text>
+      <path class="ln" d="M860,242 H801" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="220" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="239.0" class="tb" text-anchor="middle">photo_index</text>
+      <text x="955.0" y="254.0" class="ts" text-anchor="middle">hashes de fotos de outros chamados</text>
+      <rect x="691" y="283" width="136" height="22" rx="11" class="port"/>
+      <text x="759" y="298" class="tp" text-anchor="middle">ContractRepository</text>
+      <path class="ln" d="M860,294 H829" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="272" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="291.0" class="tb" text-anchor="middle">contracts_fs</text>
+      <text x="955.0" y="306.0" class="ts" text-anchor="middle">contratos em JSON + PDF</text>
+      <rect x="689" y="335" width="136" height="22" rx="11" class="port"/>
+      <text x="757" y="350" class="tp" text-anchor="middle">TicketRepository</text>
+      <path class="ln" d="M860,346 H827" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="324" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="343.0" class="tb" text-anchor="middle">FileTicketRepository</text>
+      <text x="955.0" y="358.0" class="ts" text-anchor="middle">pastas e gabaritos</text>
+      <rect x="661" y="387" width="136" height="22" rx="11" class="port"/>
+      <text x="729" y="402" class="tp" text-anchor="middle">RunStore</text>
+      <path class="ln" d="M860,398 H799" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="376" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="395.0" class="tb" text-anchor="middle">sqlite_store</text>
+      <text x="955.0" y="410.0" class="ts" text-anchor="middle">execuções e pareceres (SQLite)</text>
+      <rect x="633" y="439" width="136" height="22" rx="11" class="port"/>
+      <text x="701" y="454" class="tp" text-anchor="middle">LlmClient</text>
+      <path class="ln" d="M860,450 H771" marker-end="url(#arch-ah)"/>
+      <rect x="860" y="428" width="190" height="44" rx="8" class="ad"/>
+      <text x="955.0" y="447.0" class="tb" text-anchor="middle">llm · simulated_llm</text>
+      <text x="955.0" y="462.0" class="ts" text-anchor="middle">provedores pelo gateway, ou gabarito</text>
+      <rect x="860" y="486" width="190" height="40" rx="8" class="ad"/>
+      <text x="955.0" y="503.0" class="tb" text-anchor="middle">config_loader · telemetry</text>
+      <text x="955.0" y="518.0" class="ts" text-anchor="middle">Dynaconf · texto em português</text>
+      <text x="955" y="540" class="tn" text-anchor="middle">implementam as portas</text>
+      <text x="160" y="574" class="th th-lib" text-anchor="start">LIBS REUTILIZÁVEIS · libs/ (nunca importam atest)</text>
+      <rect x="160" y="584" width="200" height="44" rx="8" class="lib"/>
+      <text x="260.0" y="603.0" class="tb" text-anchor="middle">obslog</text>
+      <text x="260.0" y="618.0" class="ts" text-anchor="middle">log JSON e terminal, contexto, eventos</text>
+      <rect x="390" y="584" width="200" height="44" rx="8" class="lib"/>
+      <text x="490.0" y="603.0" class="tb" text-anchor="middle">llm_gateway</text>
+      <text x="490.0" y="618.0" class="ts" text-anchor="middle">contrato, provedores, cache, lote</text>
+      <rect x="620" y="584" width="200" height="44" rx="8" class="lib"/>
+      <text x="720.0" y="603.0" class="tb" text-anchor="middle">imaging</text>
+      <text x="720.0" y="618.0" class="ts" text-anchor="middle">hashes de foto, EXIF, JPEG, PDF</text>
+      <path class="ln-dash" d="M490,532 V580" marker-end="url(#arch-ah)"/>
+      <path class="ln-dash" d="M955,526 V606 H824" marker-end="url(#arch-ah)"/>
+      <text x="18" y="652" class="tn" text-anchor="start">Setas cheias: chamadas · tracejadas: o bootstrap monta / dependência das libs. A guarda tests/test_architecture.py garante que as dependências só apontam para dentro.</text>
+      </svg>
+      <figcaption class="small muted">O mesmo desenho, com cores fixas, está em <a href="architecture/arquitetura-hexagonal.svg"><code>docs/architecture/arquitetura-hexagonal.svg</code></a> (é o que aparece no README).</figcaption>
+    </figure>
+
+    <div class="grid c3">
+      <div class="card"><h4>Domínio <small class="muted">atest/domain</small></h4><p class="small">Chamado, orçamento, apontamento, parecer, régua (<code>ScoreCalculator</code>) e os formatos pedidos ao modelo. Só importa a biblioteca padrão e o Pydantic: dá para testar sem arquivo nenhum.</p></div>
+      <div class="card"><h4>Aplicação <small class="muted">atest/application</small></h4><p class="small">Orquestrador, as 10 etapas, lote, validação, backtest, sessão de LLM e o formato da configuração. Declara as <b>portas</b> em <code>ports.py</code> e não conhece nenhum adaptador.</p></div>
+      <div class="card"><h4>Adaptadores <small class="muted">atest/adapters</small></h4><p class="small"><b>Entrada</b>: CLI, Lambda e a API do painel. <b>Saída</b>: pastas e Excel, SQLite, anexos, índice de fotos, contratos, Dynaconf, clientes de LLM. O <code>bootstrap.py</code> liga cada porta a um adaptador.</p></div>
+    </div>
+
+    <h3>Regra de dependência</h3>
+    <p>As dependências só apontam para dentro. O teste <code>tests/test_architecture.py</code> lê os imports de todos os módulos e falha se alguém furar a regra:</p>
+    <ul>
+      <li><b>Domínio</b> importa só a biblioteca padrão e o Pydantic.</li>
+      <li><b>Aplicação</b> importa o domínio, ela mesma, <code>obslog</code>, o contrato neutro <code>llm_gateway.contract</code> e o vigia de tempo <code>llm_gateway.deadline</code>. Nada de <code>sqlite3</code>, <code>openpyxl</code>, <code>fastapi</code>, <code>PIL</code>, <code>pypdf</code>, <code>dynaconf</code>, SDK de provedor ou adaptador.</li>
+      <li><b>Libs</b> (<code>obslog</code>, <code>llm_gateway</code>, <code>imaging</code>) nunca importam <code>atest</code>: cada uma tem o próprio <code>pyproject.toml</code> e pode ser instalada em outro projeto.</li>
+      <li>Nenhum código de <code>atest/</code> importa pelos <b>caminhos antigos</b> (<code>atest.config</code>, <code>atest.photos</code>…). Eles continuam funcionando como atalhos para o módulo novo, para testes, gerador e scripts de fora.</li>
+    </ul>
+
+    <details class="tech"><summary>As portas <span class="badge">atest/application/ports.py</span></summary>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Porta</th><th>Quem usa</th><th>Adaptador padrão</th></tr></thead>
+        <tbody>
+          <tr><td><code>TicketSource</code></td><td>checklist, orçamento, chamados da agência</td><td><code>FileTickets</code>: orçamento da planilha Excel e os outros chamados das pastas</td></tr>
+          <tr><td><code>MediaPort</code></td><td>checklist, fotos, documentos</td><td><code>FileMedia</code>: foto reduzida a JPEG, PDF, data EXIF</td></tr>
+          <tr><td><code>PhotoIndexPort</code></td><td>fotos (fase 2)</td><td><code>PhotoIndex</code>: hashes perceptuais das fotos de outros chamados (<code>imaging</code>)</td></tr>
+          <tr><td><code>ContractRepository</code></td><td>contrato do fornecedor</td><td><code>ContractStore</code>: JSON por versão + PDF</td></tr>
+          <tr><td><code>TicketRepository</code></td><td>lote, validação, backtest, avaliação</td><td><code>FileTicketRepository</code>: pastas de chamados e gabaritos</td></tr>
+          <tr><td><code>RunStore</code></td><td>lote</td><td><code>Database</code> (SQLite)</td></tr>
+          <tr><td><code>LlmClient</code></td><td>sessão de LLM de cada chamado</td><td><code>ProviderClient</code>, <code>BatchClient</code> (sobre o <code>llm_gateway</code>) ou <code>SimulatedClient</code></td></tr>
+        </tbody>
+      </table></div>
+      <p class="small">As etapas recebem as portas juntas em <code>StagePorts</code>. Nos testes basta passar outro objeto com os mesmos métodos: a fixture <code>fake_ports</code> troca os anexos por um <code>FakeMedia</code> que não abre arquivo. Quem monta uma etapa sem passar portas recebe as de arquivo, preenchidas pelo <code>bootstrap</code> na primeira vez que alguém pede (<code>DEFAULTS</code>). Assim a aplicação nunca importa um adaptador.</p>
+    </details>
+
+    <h3>Caminho de um chamado</h3>
+    <p>Sem argumentos, o ponto de entrada faz o que a configuração mandar; <code>--port</code> troca a porta do painel e <code>--ticket</code>/<code>--event</code> rodam um chamado no estilo Lambda. O pipeline é uma <b>lista de etapas</b> que compartilham um contexto; trocar, remover ou acrescentar uma etapa é passar outra lista ao orquestrador. Entre colchetes, o anel do hexágono; <span class="r">⇄</span> marca a travessia de uma porta.</p>
+
+<div class="tree"><span class="k">python main.py [--port N]</span>                  <span class="c"># main.py só chama adapters/inbound/cli.py</span>
+ └─ load_settings()                       <span class="c"># [saída] config_loader: Dynaconf (TOML + env ATEST_*) → Settings (application/settings.py)</span>
+     └─ versões salvas no portal por cima   <span class="c"># [saída] admin_store: régua, checklist, cadastro</span>
+ └─ Application.run()                     <span class="c"># [entrada] cli.py, escolhe por [execution].action</span>
+     ├─ "panel"    → http/app.create_app() + uvicorn   <span class="c"># [entrada] FastAPI: deps + routes/ por grupo</span>
      ├─ "batch"    → BatchRunner.run(tickets)
      └─ "validate" → DatasetCatalog.ids() → BatchRunner.run() → gate_passed ? exit 0 : exit 1
 
 <span class="k">main.lambda_handler(event)</span>  ·  <span class="k">python main.py --ticket ID | --event ARQUIVO</span>
- └─ TicketHandler (uma por processo)      <span class="c"># handler.py; na Lambda, escrita em /tmp/atest</span>
-     ├─ pasta do chamado: data/tickets/&lt;id&gt; ou temporária (ticket.json + anexos base64/S3)
+ └─ TicketHandler                         <span class="c"># [entrada] lambda_handler.py; na Lambda, escrita em /tmp/atest</span>
+     ├─ ComponentFactory(cfg).orchestrator()   <span class="c"># bootstrap.py</span>
      ├─ Orchestrator.analyze(ticket)       <span class="c"># sempre síncrono; sem banco nem output/runs</span>
      └─ {"ok", "status", "run_id", "ticket_id", "assessment"} (ou statusCode/body via HTTP)
 
-<span class="k">BatchRunner.run</span>                           <span class="c"># batch.py</span>
- ├─ ComponentFactory
- │   ├─ client()        → SimulatedClient | ProviderClient | BatchClient
+<span class="k">BatchRunner.run</span>                           <span class="c"># [aplicação] application/batch.py</span>
+ ├─ ComponentFactory                      <span class="c"># bootstrap.py: o único que conhece os dois lados</span>
+ │   ├─ client()        → SimulatedClient | ProviderClient | BatchClient   <span class="c"># porta LlmClient</span>
  │   ├─ photo_index()   → PhotoIndex (hashes de data/history + data/tickets, só fase 2)
- │   └─ orchestrator()  → Orchestrator(cfg, References, client, index)
+ │   └─ orchestrator()  → Orchestrator(cfg, References, client, index, ports=StagePorts de arquivo)
+ ├─ <span class="r">⇄</span> TicketRepository.list / load      <span class="c"># [saída] pastas de chamados</span>
  ├─ para cada chamado (em paralelo): <span class="k">Orchestrator.analyze(ticket)</span>
- ├─ Database.save_assessment()            <span class="c"># SQLite</span>
+ ├─ <span class="r">⇄</span> RunStore.save_assessment()         <span class="c"># [saída] sqlite_store</span>
  ├─ RunOutputWriter.write()               <span class="c"># output/runs/&lt;id&gt;/</span>
  └─ GroundTruthEvaluator + ValidationReporter   <span class="c"># métricas e portão</span>
 
-<span class="k">Orchestrator.analyze</span>                      <span class="c"># pipeline.py</span>
- └─ AnalysisContext (estado do chamado) passa por cada AnalysisStage.run(ctx):
-     ChecklistStage  <span class="a">→ IA identify_attachments</span> <span class="r">+ regra checklist</span>   <span class="c"># pode encerrar (ctx.halt)</span>
+<span class="k">Orchestrator.analyze</span>                      <span class="c"># [aplicação] application/pipeline.py</span>
+ └─ AnalysisContext (estado do chamado) passa por cada AnalysisStage.run(ctx), em application/stages/:
+     ChecklistStage  <span class="a">→ IA identify_attachments</span> <span class="r">+ regra checklist</span>   <span class="c"># ⇄ MediaPort, TicketSource.quote; pode encerrar (ctx.halt)</span>
      ScopeStage      <span class="a">→ IA scope</span>
-     RelatedTicketsStage <span class="r">→ chamados da agência</span> <span class="a">+ IA related_tickets</span> <span class="r">+ possível duplicado</span>
-     QuoteStage      <span class="r">→ read_ticket_quote</span> <span class="a">+ IA quote_review</span> <span class="r">+ cobertura, preço, similar LPU, duplicidade</span>
-     PhotoStage      <span class="a">→ IA photos (lotes, resiliente)</span> <span class="r">+ contagem + integridade (EXIF, hash)</span>
-     DocumentStage   <span class="a">→ IA documents (OCR, lotes)</span> <span class="r">+ data, preço de mercado, execução antecipada</span>
+     RelatedTicketsStage <span class="r">→ chamados da agência</span> <span class="a">+ IA related_tickets</span> <span class="r">+ possível duplicado</span>   <span class="c"># ⇄ TicketSource.others</span>
+     QuoteStage      <span class="r">→ orçamento</span> <span class="a">+ IA quote_review</span> <span class="r">+ cobertura, preço, similar LPU, duplicidade</span>   <span class="c"># ⇄ TicketSource.quote</span>
+     ContractStage   <span class="a">→ IA contract_check</span> <span class="r">+ coberturas e preços contratados</span>   <span class="c"># ⇄ ContractRepository</span>
+     PhotoStage      <span class="a">→ IA photos (lotes, resiliente)</span> <span class="r">+ contagem + integridade (EXIF, hash)</span>   <span class="c"># ⇄ MediaPort, PhotoIndexPort</span>
+     DocumentStage   <span class="a">→ IA documents (OCR, lotes)</span> <span class="r">+ data, preço de mercado, execução antecipada</span>   <span class="c"># ⇄ MediaPort</span>
      CoherenceStage  <span class="a">→ IA coherence</span> <span class="r">+ causas especiais</span>
-     ScoringStage    <span class="r">→ régua da esteira: momento, fase, proporcional, teto, absorção, análise detalhada, ressalvas</span>
+     ScoringStage    <span class="r">→ régua da esteira: momento, fase, proporcional, teto, absorção, análise detalhada, ressalvas</span>   <span class="c"># [domínio] score.py</span>
      AssessmentStage <span class="a">→ IA assessment</span> <span class="r">(ou texto por regra)</span>
- └─ Assessment (parecer final, com rastro de cada chamada)</div>
+ └─ Assessment (parecer final, com rastro de cada chamada)
+
+<span class="k">LlmSession.ask</span>                            <span class="c"># [aplicação] application/session.py: modelo da tarefa, tempo limite, custo</span>
+ └─ <span class="r">⇄</span> LlmClient.structured                <span class="c"># [saída] adapters/outbound/llm.py → libs/llm_gateway</span>
+     └─ GatewayClient: cache em disco → provedor (anthropic | openai | google | iara) → contingência</div>
 
     <h3>Módulos</h3>
     <div class="table-wrap"><table>
-      <thead><tr><th>Arquivo</th><th>Responsabilidade</th></tr></thead>
+      <thead><tr><th>Onde</th><th>Responsabilidade</th></tr></thead>
       <tbody>
-        <tr><td><a href="../main.py"><code>main.py</code></a></td><td><code>Application</code>: painel (com <code>--port</code>), lote ou validação; <code>lambda_handler</code> e <code>--ticket</code>/<code>--event</code></td></tr>
-        <tr><td><a href="../atest/handler.py"><code>atest/handler.py</code></a></td><td><code>TicketHandler</code>: um chamado por evento (Lambda, API Gateway ou linha de comando), parecer em JSON</td></tr>
-        <tr><td><a href="../atest/config.py"><code>atest/config.py</code></a></td><td>Configuração validada, assinatura, checklists por esteira, credenciais por provedor</td></tr>
-        <tr><td><a href="../atest/domain.py"><code>atest/domain.py</code></a></td><td>Domínio: <code>Ticket</code>, <code>Quote</code>, <code>Rubric</code> (com ajuste por esteira), <code>Finding</code>, <code>Assessment</code>, <code>LlmCall</code>, cadastro e enums</td></tr>
-        <tr><td><a href="../atest/llm_schemas.py"><code>atest/llm_schemas.py</code></a></td><td>Saídas estruturadas pedidas ao modelo</td></tr>
-        <tr><td><a href="../atest/providers/"><code>atest/providers/</code></a></td><td><code>Provider</code> (ABC) e adaptadores Anthropic, OpenAI, Google e IARA; <code>Request</code> neutra com <code>TextPart</code>, <code>ImagePart</code>, <code>DocumentPart</code></td></tr>
-        <tr><td><a href="../atest/llm.py"><code>atest/llm.py</code></a></td><td><code>ProviderClient</code> (cache, contingência), <code>BatchClient</code> (lotes), <code>LlmSession</code> (modelo por tarefa, tempo limite, nova tentativa, custo, rastro)</td></tr>
-        <tr><td><a href="../atest/simulated.py"><code>atest/simulated.py</code></a></td><td><code>SimulatedClient</code>: responde pelo gabarito, com ruído opcional</td></tr>
-        <tr><td><a href="../atest/analysis.py"><code>atest/analysis.py</code></a></td><td><code>AnalysisContext</code> (com observações e racional técnico) e <code>AnalysisStage</code></td></tr>
-        <tr><td><code>checklist.py</code> · <code>scope.py</code> · <code>related.py</code> · <code>quote.py</code> · <code>photos.py</code> · <code>documents.py</code> · <code>coherence.py</code> · <code>scoring.py</code> · <code>assessment.py</code></td><td>As nove etapas</td></tr>
-        <tr><td><a href="../atest/pdf_photos.py"><code>atest/pdf_photos.py</code></a></td><td>Fotos de dentro de PDFs (relatório checklist da SISR), com a página e o texto ao lado, em cache por PDF</td></tr>
-        <tr><td><a href="../atest/score.py"><code>atest/score.py</code></a></td><td><code>ScoreCalculator</code>: desconto proporcional, teto pelo valor em questão, absorção, confiança, recomendação</td></tr>
-        <tr><td><a href="../atest/pipeline.py"><code>atest/pipeline.py</code></a></td><td><code>Orchestrator</code> de um chamado</td></tr>
-        <tr><td><a href="../atest/batch.py"><code>atest/batch.py</code></a></td><td><code>ComponentFactory</code>, <code>BatchRunner</code>, <code>RunOutputWriter</code></td></tr>
-        <tr><td><a href="../atest/evaluation.py"><code>evaluation.py</code></a> · <a href="../atest/validation.py"><code>validation.py</code></a> · <a href="../atest/scenarios.py"><code>scenarios.py</code></a></td><td>Comparação com gabarito, métricas, portão, catálogo de conjuntos e etiquetas de cenário</td></tr>
-        <tr><td><a href="../atest/admin.py"><code>atest/admin.py</code></a></td><td>Portal: usuários, sessões e versões da régua, do checklist e do cadastro</td></tr>
-        <tr><td><a href="../atest/database.py"><code>atest/database.py</code></a></td><td>SQLite: execuções, pareceres, chamadas, feedbacks do parecer e dos apontamentos, validações</td></tr>
-        <tr><td><code>repository.py</code> · <code>attachments.py</code> · <code>formatting.py</code> · <code>costs.py</code> · <code>observability.py</code> · <code>api.py</code></td><td>Chamados, planilhas e LPU; anexos e hashes; linguagem simples; custo; logs JSON e vigia de espera; API do painel</td></tr>
+        <tr class="group"><td colspan="2"><b>Pontos de entrada e montagem</b></td></tr>
+        <tr><td><a href="../main.py"><code>main.py</code></a></td><td>Só chama <code>adapters/inbound/cli.py</code>; mantém <code>main.lambda_handler</code> para a AWS Lambda</td></tr>
+        <tr><td><a href="../atest/bootstrap.py"><code>atest/bootstrap.py</code></a></td><td>Composition root: <code>ComponentFactory</code> (cliente de LLM, índice de fotos, orquestrador) e <code>register_defaults</code> (adaptadores padrão das portas)</td></tr>
+        <tr class="group"><td colspan="2"><b>Domínio</b> · <code>atest/domain/</code></td></tr>
+        <tr><td><code>models.py</code></td><td><code>Ticket</code>, <code>Quote</code>, <code>Rubric</code> (com ajuste por esteira), <code>Finding</code>, <code>Assessment</code>, <code>LlmCall</code>, cadastro e enums</td></tr>
+        <tr><td><code>score.py</code></td><td><code>ScoreCalculator</code>: desconto proporcional, teto pelo valor em questão, absorção, confiança, recomendação</td></tr>
+        <tr><td><code>llm_schemas.py</code></td><td>Saídas estruturadas pedidas ao modelo (descrições em português)</td></tr>
+        <tr><td><code>tickets.py</code> · <code>formatting.py</code></td><td>Chamado carregado, erro de orçamento e gabarito; textos, valores em reais e linguagem simples</td></tr>
+        <tr class="group"><td colspan="2"><b>Aplicação</b> · <code>atest/application/</code></td></tr>
+        <tr><td><code>ports.py</code></td><td>As portas (Protocols), <code>StagePorts</code> e os adaptadores padrão (<code>DEFAULTS</code>)</td></tr>
+        <tr><td><code>analysis.py</code> · <code>pipeline.py</code></td><td><code>AnalysisContext</code> (com observações e racional técnico), <code>AnalysisStage</code> e o <code>Orchestrator</code> de um chamado</td></tr>
+        <tr><td><code>stages/</code></td><td>As 10 etapas: <code>checklist</code> · <code>scope</code> · <code>related</code> · <code>quote</code> · <code>contracts</code> · <code>photos</code> · <code>documents</code> · <code>coherence</code> · <code>scoring</code> · <code>assessment</code></td></tr>
+        <tr><td><code>session.py</code></td><td><code>LlmSession</code>: modelo por tarefa, tempo limite, nova tentativa, custo e rastro; a porta <code>LlmClient</code></td></tr>
+        <tr><td><code>batch.py</code></td><td><code>BatchRunner</code> (ondas, paralelo, Message Batches, retomada) e <code>RunOutputWriter</code></td></tr>
+        <tr><td><code>evaluation.py</code> · <code>validation.py</code> · <code>backtest.py</code> · <code>scenarios.py</code></td><td>Comparação com gabarito, métricas, portão, backtest em ordem de abertura, etiquetas de cenário</td></tr>
+        <tr><td><code>settings.py</code> · <code>costs.py</code> · <code>telemetry.py</code></td><td>Formato da configuração (Pydantic), custo em US$ e R$, eventos de log com contexto</td></tr>
+        <tr class="group"><td colspan="2"><b>Adaptadores de entrada</b> · <code>atest/adapters/inbound/</code></td></tr>
+        <tr><td><code>cli.py</code></td><td><code>Application</code>: painel (com <code>--port</code>), lote ou validação; <code>--ticket</code>/<code>--event</code></td></tr>
+        <tr><td><code>lambda_handler.py</code></td><td><code>TicketHandler</code>: um chamado por evento (Lambda, API Gateway ou linha de comando), parecer em JSON</td></tr>
+        <tr><td><code>http/</code></td><td>API do painel: <code>app.py</code> (<code>create_app</code>), <code>deps.py</code> (o que as rotas compartilham), <code>schemas.py</code>, <code>run_manager.py</code> (execuções do painel) e <code>routes/</code>, um módulo por grupo (<code>admin</code>, <code>contracts</code>, <code>settings</code>, <code>tickets</code>, <code>imports</code>, <code>runs</code>, <code>assessments</code>)</td></tr>
+        <tr class="group"><td colspan="2"><b>Adaptadores de saída</b> · <code>atest/adapters/outbound/</code></td></tr>
+        <tr><td><code>repository.py</code> · <code>fs_tickets.py</code></td><td>Chamados em pasta, orçamento da planilha Excel, LPU e checklists (<code>References</code>), gabaritos</td></tr>
+        <tr><td><code>attachments.py</code> · <code>media.py</code> · <code>photo_index.py</code></td><td>Anexos para o modelo (JPEG reduzido, PDF, rótulo “Anexo N”), data EXIF, índice de hashes de fotos</td></tr>
+        <tr><td><code>contracts_fs.py</code></td><td>Contratos versionados em arquivo e leitura do texto do PDF para a extração</td></tr>
+        <tr><td><code>sqlite_store.py</code></td><td>SQLite: execuções, pareceres, chamadas, feedbacks do parecer e dos apontamentos, validações</td></tr>
+        <tr><td><code>llm.py</code> · <code>simulated_llm.py</code></td><td>Clientes sobre o <code>llm_gateway</code> (síncrono e lote) e o cliente simulado, que responde pelo gabarito</td></tr>
+        <tr><td><code>config_loader.py</code> · <code>admin_store.py</code></td><td>Dynaconf → <code>Settings</code>, credenciais por provedor; portal: usuários, sessões e versões da configuração</td></tr>
+        <tr><td><code>telemetry.py</code></td><td>Texto em português de cada evento, formatadores e destinos do log</td></tr>
+        <tr><td><code>ticket_import.py</code> · <code>reference_sheet.py</code> · <code>catalog_reference.py</code> · <code>spreadsheet.py</code> · <code>backtest_export.py</code> · <code>demo_guide.py</code></td><td>Importação em lote, planilhas de referência e do cadastro, modelo de orçamento, exportação do backtest, roteiro da demonstração</td></tr>
+        <tr class="group"><td colspan="2"><b>Pacotes reutilizáveis</b> · <code>libs/</code></td></tr>
+        <tr><td><a href="../libs/obslog/README.md"><code>obslog</code></a></td><td>Log estruturado em JSON e no terminal, contexto (execução, chamado, etapa), eventos e aviso de espera</td></tr>
+        <tr><td><a href="../libs/llm_gateway/README.md"><code>llm_gateway</code></a></td><td>Contrato neutro (<code>Request</code>, <code>TextPart</code>, <code>ImagePart</code>, <code>DocumentPart</code>), provedores Anthropic, OpenAI, Google e IARA, registro, rate limit, vigia de tempo, cache em disco, contingência e Message Batches</td></tr>
+        <tr><td><a href="../libs/imaging/README.md"><code>imaging</code></a></td><td>Hashes perceptuais (foto reaproveitada), nível de detalhe, EXIF, JPEG para o modelo, fotos de dentro de PDF</td></tr>
+        <tr class="group"><td colspan="2"><b>Fora do pacote</b></td></tr>
+        <tr><td><code>atest/*.py</code> · <code>atest/providers/</code></td><td>Atalhos dos caminhos antigos (ex.: <code>atest.photos</code> → <code>atest.application.stages.photos</code>)</td></tr>
         <tr><td><code>panel/</code></td><td>React + TypeScript + Tailwind (Vite); <code>dist/</code> servido pelo FastAPI</td></tr>
         <tr><td><code>generator/</code></td><td>Conjuntos sintéticos: cenas, câmera de celular, planilhas, fotos por IA, catálogo de cenários, recálculo dos gabaritos</td></tr>
         <tr><td><code>examples/</code></td><td>Teste rápido de API e fluxo de revisão humana em LangGraph</td></tr>
-        <tr><td><code>tests/</code></td><td>150 testes: regras, score proporcional, momento, planilhas, fotos, fotos de PDF, pipeline, provedores (inclusive IARA), lotes, tempo limite, resposta cortada, resiliência com muitas fotos, chamados da agência, similar da LPU, coerência, observabilidade, portal, API</td></tr>
+        <tr><td><code>tests/</code></td><td>Mais de 210 testes: regras, score, momento, planilhas, fotos, fotos de PDF, pipeline, provedores (inclusive IARA), lotes, tempo limite, resiliência, chamados da agência, contratos, coerência, observabilidade, portal, API e a guarda da arquitetura</td></tr>
       </tbody>
     </table></div>
 
@@ -986,31 +1153,50 @@ AssessmentText: summary, supplier_message</code></pre>
     </div>
 
     <h3>API do painel</h3>
-<pre><code>GET  /api/config        GET /api/datasets        GET /api/scenarios        GET /api/metrics
-GET  /api/tickets       GET /api/tickets/{id}    POST /api/tickets (upload) DELETE /api/tickets/{id}
+    <p>Cada grupo de rotas é um módulo de <code>atest/adapters/inbound/http/routes/</code>, registrado em <code>create_app</code> nesta ordem.</p>
+<pre><code># routes/settings.py
+GET  /api/config        GET /api/datasets        GET /api/scenarios        GET /api/guide        GET /api/metrics
+
+# routes/tickets.py
+GET  /api/tickets       GET /api/tickets/{id}    POST /api/tickets (envio pelo painel)
 GET  /api/tickets/{id}/history    GET /api/tickets/{id}/reuse    GET /api/tickets/{id}/attachments/{name}
 GET  /api/spreadsheet-template
-POST /api/runs          GET /api/runs            GET /api/runs/{id}        GET /api/runs/{id}/validation
-GET  /api/validations   GET /api/assessments/{id}
-GET|POST /api/assessments/{id}/feedback
+
+# routes/imports.py (chamados em lote: manifesto + arquivos)
+GET  /api/imports/template        POST /api/imports        POST /api/imports/{token}/files
+POST /api/imports/{token}/plan    POST /api/imports/{token}/commit    DELETE /api/imports/{token}
+DELETE /api/tickets/{id}
+
+# routes/runs.py (execuções, validação e backtest)
+POST /api/runs          GET /api/runs            GET /api/runs/{id}        POST /api/runs/{id}/stop    POST /api/runs/{id}/resume
+GET  /api/runs/{id}/validation    GET /api/validations    GET /api/backtests
+GET  /api/runs/{id}/backtest      GET /api/runs/{id}/backtest/compare/{outra}    GET /api/runs/{id}/backtest/export?format=xlsx|json
+
+# routes/assessments.py
+GET  /api/assessments/{id}        GET|POST /api/assessments/{id}/feedback
 GET  /api/assessments/{id}/findings/feedback     POST /api/assessments/{id}/findings/{index}/feedback
 
-# portal (com login)
+# routes/admin.py (portal, com login)
 POST /api/admin/login   POST /api/admin/logout   GET /api/admin/me         GET /api/admin/overview
 PUT  /api/admin/config/{section}   POST /api/admin/config/{section}/reset
 GET  /api/admin/history            POST /api/admin/history/{id}/restore
 GET  /api/admin/assessments        POST /api/admin/assessments/delete
-GET|POST /api/admin/users          POST /api/admin/password</code></pre>
+GET|POST /api/admin/users          POST /api/admin/password
+
+# routes/contracts.py (contratos dos fornecedores, com login)
+GET|POST /api/admin/contracts      GET|PUT|DELETE /api/admin/contracts/{id}
+POST /api/admin/contracts/{id}/publish    GET /api/contracts/pdf/{sha}</code></pre>
 
     <details class="tech"><summary>Por que não LangChain/LangGraph no pipeline <span class="badge">decisão de arquitetura</span></summary>
       <p class="small">A análise é uma sequência fixa com decisão por regra. A camada própria de provedores mantém o que um framework esconderia: Message Batches (−50%), cache de prompt, custo por chamada, rastro com versão e hash, tempo limite e novas tentativas sob controle, e testes com o SDK real contra servidor falso. O <b>LangGraph</b> faz sentido <b>em volta</b> da análise: pausa para a pessoa analista que pode durar dias (<code>interrupt()</code>), estado durável, ciclo de complemento com o fornecedor e roteamento. Exemplo em <code>examples/copilot_flow_langgraph.py</code>.</p>
     </details>
 
     <h3>Material complementar</h3>
-    <div class="grid c3">
+    <div class="grid c2">
       <a class="card clickable" href="cenarios.md"><h4>Catálogo de cenários</h4><p class="small muted">Um chamado por tipo de problema e os chamados de cada cenário em todos os conjuntos (gerado pelo <code>build_scenarios_dataset.py</code>).</p></a>
       <a class="card clickable" href="architecture/atest_ai_apresentacao_tecnica.html"><h4>Apresentação técnica</h4><p class="small muted">Arquitetura técnica da validação de imagens.</p></a>
-      <a class="card clickable" href="architecture/archstudio.html"><h4>Diagramas de arquitetura</h4><p class="small muted">Editor ArchStudio com os desenhos as-is e to-be (<code>docs/architecture/*.archstudio.json</code>).</p></a>
+      <a class="card clickable" href="architecture/archstudio.html"><h4>Diagramas de arquitetura</h4><p class="small muted">Editor ArchStudio com os desenhos as-is e to-be da implantação na AWS (<code>docs/architecture/*.archstudio.json</code>).</p></a>
+      <a class="card clickable" href="architecture/arquitetura-hexagonal.svg"><h4>Arquitetura do código</h4><p class="small muted">O desenho hexagonal acima, em SVG avulso (domínio, aplicação, portas, adaptadores e libs).</p></a>
     </div>
   </section>
 

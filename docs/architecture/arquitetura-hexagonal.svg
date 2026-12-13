@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1064 664" class="arch-svg" role="img" aria-labelledby="arch-title arch-desc">
+<title id="arch-title">Arquitetura hexagonal do Atest.AI</title>
+<desc id="arch-desc">Domínio no centro, aplicação em volta com as portas na borda direita, adaptadores de entrada à esquerda, adaptadores de saída à direita, o bootstrap em cima ligando os dois lados e as libs reutilizáveis embaixo.</desc>
+<style>.arch-svg{font-family:ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:#ffffff}.arch-svg .bg{fill:#ffffff}.arch-svg .app{fill:#ecebfd;stroke:#4f46e5;stroke-width:1.5}.arch-svg .dom{fill:#e2f4f1;stroke:#0f766e;stroke-width:1.5}.arch-svg .port{fill:#ffffff;stroke:#4f46e5;stroke-width:1.2}.arch-svg .ad{fill:#fdeee4;stroke:#c2410c;stroke-width:1.2}.arch-svg .ad-dash{fill:none;stroke:#c2410c;stroke-width:1.2;stroke-dasharray:5 4}.arch-svg .lib{fill:#fbf3dc;stroke:#a16207;stroke-width:1.2}.arch-svg .boot{fill:#f3f2ee;stroke:#6b6a64;stroke-width:1.2}.arch-svg .ln{stroke:#6b6a64;stroke-width:1.2;fill:none}.arch-svg .ln-dash{stroke:#9a9890;stroke-width:1.1;fill:none;stroke-dasharray:4 4}.arch-svg .ah{fill:#6b6a64}.arch-svg text{fill:#1d1d1b;font-size:12px}.arch-svg .tb{font-weight:650;font-size:12.5px}.arch-svg .ts{fill:#5f5e58;font-size:11px}.arch-svg .th{font-weight:750;font-size:11px;letter-spacing:.08em}.arch-svg .th-app{fill:#4f46e5}.arch-svg .th-dom{fill:#0f766e}.arch-svg .th-ad{fill:#c2410c}.arch-svg .th-lib{fill:#a16207}.arch-svg .tp{font-size:11.5px;font-weight:600;fill:#4f46e5}.arch-svg .tn{fill:#5f5e58;font-size:11px;font-style:italic}</style>
+<rect class="bg" x="0" y="0" width="1064" height="664"/>
+<defs><marker id="arch-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs>
+<rect x="330" y="14" width="320" height="44" rx="8" class="boot"/>
+<text x="490.0" y="33.0" class="tb" text-anchor="middle">bootstrap.py — composition root</text>
+<text x="490.0" y="48.0" class="ts" text-anchor="middle">monta o ComponentFactory e liga cada porta a um adaptador</text>
+<path class="ln-dash" d="M330,36 H112 V96" marker-end="url(#arch-ah)"/>
+<path class="ln-dash" d="M650,36 H953 V96" marker-end="url(#arch-ah)"/>
+<polygon class="app" points="262,318 377,104 603,104 718,318 603,532 377,532"/>
+<polygon class="dom" points="378,318 432,224 548,224 602,318 548,412 432,412"/>
+<text x="490" y="134" class="th th-app" text-anchor="middle">APLICAÇÃO · atest/application</text>
+<text x="490" y="155" class="t" text-anchor="middle">Orchestrator.analyze · BatchRunner.run</text>
+<text x="490" y="171" class="t" text-anchor="middle">validação · backtest · avaliação</text>
+<text x="490" y="190" class="ts" text-anchor="middle">stages/: checklist → escopo → agência →</text>
+<text x="490" y="203" class="ts" text-anchor="middle">orçamento → contrato → fotos → documentos</text>
+<text x="490" y="216" class="ts" text-anchor="middle">→ coerência → score → parecer</text>
+<text x="490" y="266" class="th th-dom" text-anchor="middle">DOMÍNIO · atest/domain</text>
+<text x="490" y="290" class="t" text-anchor="middle">Ticket · Quote · Finding</text>
+<text x="490" y="307" class="t" text-anchor="middle">Assessment · Rubric</text>
+<text x="490" y="324" class="t" text-anchor="middle">régua (score) · schemas do LLM</text>
+<text x="490" y="346" class="tn" text-anchor="middle">só stdlib + pydantic</text>
+<text x="490" y="436" class="t" text-anchor="middle">LlmSession (modelo por tarefa, tempo limite, custo)</text>
+<text x="490" y="453" class="t" text-anchor="middle">telemetria (obslog) · settings (schema Pydantic)</text>
+<text x="490" y="474" class="tp" text-anchor="middle">ports.py — Protocols + DEFAULTS</text>
+<text x="490" y="491" class="tn" text-anchor="middle">sem arquivo, SQL, HTTP ou SDK</text>
+<text x="112" y="112" class="th th-ad" text-anchor="middle">ENTRADA · adapters/inbound</text>
+<rect x="18" y="148" width="188" height="44" rx="8" class="ad"/>
+<text x="112.0" y="167.0" class="tb" text-anchor="middle">CLI</text>
+<text x="112.0" y="182.0" class="ts" text-anchor="middle">main.py → cli.py</text>
+<path class="ln" d="M206,170 H356" marker-end="url(#arch-ah)"/>
+<rect x="18" y="204" width="188" height="44" rx="8" class="ad"/>
+<text x="112.0" y="223.0" class="tb" text-anchor="middle">Lambda</text>
+<text x="112.0" y="238.0" class="ts" text-anchor="middle">lambda_handler.py</text>
+<path class="ln" d="M206,226 H325" marker-end="url(#arch-ah)"/>
+<rect x="18" y="260" width="188" height="44" rx="8" class="ad"/>
+<text x="112.0" y="279.0" class="tb" text-anchor="middle">Painel HTTP</text>
+<text x="112.0" y="294.0" class="ts" text-anchor="middle">http/app · routes/ (FastAPI)</text>
+<path class="ln" d="M206,282 H295" marker-end="url(#arch-ah)"/>
+<rect x="18" y="324" width="188" height="44" rx="8" class="ad-dash"/>
+<text x="112" y="343" class="tb" text-anchor="middle">Worker da fila (to be)</text>
+<text x="112" y="358" class="ts" text-anchor="middle">mais um adaptador, mesma aplicação</text>
+<path class="ln-dash" d="M206,346 H291" marker-end="url(#arch-ah)"/>
+<text x="112" y="398" class="tn" text-anchor="middle">chamam os casos de uso</text>
+<text x="953" y="112" class="th th-ad" text-anchor="middle">SAÍDA · adapters/outbound</text>
+<rect x="607" y="127" width="136" height="22" rx="11" class="port"/>
+<text x="675" y="142" class="tp" text-anchor="middle">TicketSource</text>
+<path class="ln" d="M860,138 H745" marker-end="url(#arch-ah)"/>
+<rect x="860" y="116" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="135.0" class="tb" text-anchor="middle">repository + fs_tickets</text>
+<text x="955.0" y="150.0" class="ts" text-anchor="middle">pastas e planilhas Excel</text>
+<rect x="635" y="179" width="136" height="22" rx="11" class="port"/>
+<text x="703" y="194" class="tp" text-anchor="middle">MediaPort</text>
+<path class="ln" d="M860,190 H773" marker-end="url(#arch-ah)"/>
+<rect x="860" y="168" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="187.0" class="tb" text-anchor="middle">media · attachments</text>
+<text x="955.0" y="202.0" class="ts" text-anchor="middle">fotos em JPEG, PDFs, EXIF</text>
+<rect x="663" y="231" width="136" height="22" rx="11" class="port"/>
+<text x="731" y="246" class="tp" text-anchor="middle">PhotoIndexPort</text>
+<path class="ln" d="M860,242 H801" marker-end="url(#arch-ah)"/>
+<rect x="860" y="220" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="239.0" class="tb" text-anchor="middle">photo_index</text>
+<text x="955.0" y="254.0" class="ts" text-anchor="middle">hashes de fotos de outros chamados</text>
+<rect x="691" y="283" width="136" height="22" rx="11" class="port"/>
+<text x="759" y="298" class="tp" text-anchor="middle">ContractRepository</text>
+<path class="ln" d="M860,294 H829" marker-end="url(#arch-ah)"/>
+<rect x="860" y="272" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="291.0" class="tb" text-anchor="middle">contracts_fs</text>
+<text x="955.0" y="306.0" class="ts" text-anchor="middle">contratos em JSON + PDF</text>
+<rect x="689" y="335" width="136" height="22" rx="11" class="port"/>
+<text x="757" y="350" class="tp" text-anchor="middle">TicketRepository</text>
+<path class="ln" d="M860,346 H827" marker-end="url(#arch-ah)"/>
+<rect x="860" y="324" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="343.0" class="tb" text-anchor="middle">FileTicketRepository</text>
+<text x="955.0" y="358.0" class="ts" text-anchor="middle">pastas e gabaritos</text>
+<rect x="661" y="387" width="136" height="22" rx="11" class="port"/>
+<text x="729" y="402" class="tp" text-anchor="middle">RunStore</text>
+<path class="ln" d="M860,398 H799" marker-end="url(#arch-ah)"/>
+<rect x="860" y="376" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="395.0" class="tb" text-anchor="middle">sqlite_store</text>
+<text x="955.0" y="410.0" class="ts" text-anchor="middle">execuções e pareceres (SQLite)</text>
+<rect x="633" y="439" width="136" height="22" rx="11" class="port"/>
+<text x="701" y="454" class="tp" text-anchor="middle">LlmClient</text>
+<path class="ln" d="M860,450 H771" marker-end="url(#arch-ah)"/>
+<rect x="860" y="428" width="190" height="44" rx="8" class="ad"/>
+<text x="955.0" y="447.0" class="tb" text-anchor="middle">llm · simulated_llm</text>
+<text x="955.0" y="462.0" class="ts" text-anchor="middle">provedores pelo gateway, ou gabarito</text>
+<rect x="860" y="486" width="190" height="40" rx="8" class="ad"/>
+<text x="955.0" y="503.0" class="tb" text-anchor="middle">config_loader · telemetry</text>
+<text x="955.0" y="518.0" class="ts" text-anchor="middle">Dynaconf · texto em português</text>
+<text x="955" y="540" class="tn" text-anchor="middle">implementam as portas</text>
+<text x="160" y="574" class="th th-lib" text-anchor="start">LIBS REUTILIZÁVEIS · libs/ (nunca importam atest)</text>
+<rect x="160" y="584" width="200" height="44" rx="8" class="lib"/>
+<text x="260.0" y="603.0" class="tb" text-anchor="middle">obslog</text>
+<text x="260.0" y="618.0" class="ts" text-anchor="middle">log JSON e terminal, contexto, eventos</text>
+<rect x="390" y="584" width="200" height="44" rx="8" class="lib"/>
+<text x="490.0" y="603.0" class="tb" text-anchor="middle">llm_gateway</text>
+<text x="490.0" y="618.0" class="ts" text-anchor="middle">contrato, provedores, cache, lote</text>
+<rect x="620" y="584" width="200" height="44" rx="8" class="lib"/>
+<text x="720.0" y="603.0" class="tb" text-anchor="middle">imaging</text>
+<text x="720.0" y="618.0" class="ts" text-anchor="middle">hashes de foto, EXIF, JPEG, PDF</text>
+<path class="ln-dash" d="M490,532 V580" marker-end="url(#arch-ah)"/>
+<path class="ln-dash" d="M955,526 V606 H824" marker-end="url(#arch-ah)"/>
+<text x="18" y="652" class="tn" text-anchor="start">Setas cheias: chamadas · tracejadas: o bootstrap monta / dependência das libs. A guarda tests/test_architecture.py garante que as dependências só apontam para dentro.</text>
+</svg>

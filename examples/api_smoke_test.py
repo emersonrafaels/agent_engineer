@@ -16,9 +16,9 @@ sys.path.insert(0, str(ROOT))
 
 from pydantic import BaseModel, Field  # noqa: E402
 
-from atest import providers  # noqa: E402
-from atest.attachments import image  # noqa: E402
-from atest.config import load_settings, missing_keys  # noqa: E402
+from atest import providers  # noqa: E402  (o pacote atest põe libs/*/src no caminho; providers = llm_gateway)
+from atest.adapters.outbound.attachments import image  # noqa: E402
+from atest.adapters.outbound.config_loader import load_settings, missing_keys  # noqa: E402
 from atest.providers import Request, TextPart  # noqa: E402
 
 
