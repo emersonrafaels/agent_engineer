@@ -1,29 +1,58 @@
-import { AlertTriangle, ChevronRight, Loader2, RefreshCw, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type RunSummary, type OperationsView as M } from "../api";
+import { AlertTriangle, ChevronRight, Loader2, RefreshCw, Search, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { api, type FeedbackHistory as History, type RunSummary, type OperationsView as M } from "../api";
 import { brl, brl4, pct, REC, TASK_LABELS, findingLabel } from "../format";
 import { InfoTip, Tooltip } from "./ui/Tooltip";
 import { InfoBox } from "./ui/InfoBox";
 import { Card, Kpi, Meter, ago } from "./ui/Panel";
+import { ViewerExport } from "./ViewerExport";
 
 const PAGE = 8;
 
-/** Operação: volume, custo, latência por tarefa, erros e o que a pessoa analista tem corrigido. */
-export function OperationsView({ openRun }: { openRun: (id: string) => void }) {
+export type OpsTab = "summary" | "feedback" | "cost" | "runs";
+/** Troca a aba da Operação de fora (o tour usa para mostrar o alvo de cada passo). */
+export const OPS_TAB_EVENT = "atest:ops-tab";
+const TAB_KEY = "atest.ops.tab";
+const TABS: { id: OpsTab; label: string }[] = [
+  { id: "summary", label: "Resumo" },
+  { id: "feedback", label: "Feedback das pessoas analistas" },
+  { id: "cost", label: "Custo e desempenho" },
+  { id: "runs", label: "Execuções" },
+];
+const loadTab = (): OpsTab => {
+  try { const t = sessionStorage.getItem(TAB_KEY); return TABS.some((x) => x.id === t) ? (t as OpsTab) : "summary"; } catch { return "summary"; }
+};
+
+/**
+ * Operação, em quatro assuntos: o que o Atest.AI produziu (resumo), como as pessoas analistas reagiram (feedback),
+ * quanto custou e quanto demorou (custo e desempenho) e o registro técnico de cada execução.
+ */
+export function OperationsView({ openRun }: { openRun: (id: string, ticket?: string) => void }) {
   const [m, setM] = useState<M | null>(null);
+  const [history, setHistory] = useState<History | null>(null);
   const [runs, setRuns] = useState<RunSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tab, setTabState] = useState<OpsTab>(loadTab);
+  const [runsFilter, setRunsFilter] = useState<RunFilter>("all");
   const [, tick] = useState(0);
+
+  const setTab = useCallback((t: OpsTab) => {
+    setTabState(t);
+    try { sessionStorage.setItem(TAB_KEY, t); } catch { /* armazenamento indisponível */ }
+  }, []);
+  const showErrors = () => { setRunsFilter("errors"); setTab("runs"); };
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [mm, rr] = await Promise.all([api.metrics(), api.runs()]);
+      // o histórico não derruba a tela: se a rota falhar, o card mostra o aviso e o resto carrega
+      const [mm, rr, hh] = await Promise.all([api.metrics(), api.runs(), api.feedbackHistory().catch(() => null)]);
       setM(mm);
       setRuns(rr);
+      setHistory(hh);
       setUpdated(new Date());
     } catch (e) {
       setError((e as Error).message);
@@ -33,6 +62,11 @@ export function OperationsView({ openRun }: { openRun: (id: string) => void }) {
   }, []);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 30000); return () => window.clearInterval(t); }, []);
+  useEffect(() => {
+    const h = (e: Event) => { const t = (e as CustomEvent<OpsTab>).detail; if (TABS.some((x) => x.id === t)) setTab(t); };
+    window.addEventListener(OPS_TAB_EVENT, h);
+    return () => window.removeEventListener(OPS_TAB_EVENT, h);
+  }, [setTab]);
 
   if (!m) {
     return (
@@ -42,10 +76,13 @@ export function OperationsView({ openRun }: { openRun: (id: string) => void }) {
     );
   }
 
-  const fb = Object.fromEntries(m.feedback.map((f) => [f.action, f.n])) as Record<string, number>;
   const decided = m.feedback_agreement.total;
   const acceptRate = decided ? (m.feedback_agreement.accepted ?? 0) / decided : null;
-  const errorsRate = m.with_errors !== null && m.assessments ? m.with_errors / (m.assessments + m.with_errors) : null;
+  const nRunErrors = runs.filter((e) => e.errors && Object.keys(e.errors).length).length;
+  const badge: Partial<Record<OpsTab, { n: number; tone: string; label: string }>> = {
+    feedback: m.unfounded_findings.length ? { n: m.unfounded_findings.reduce((s, x) => s + x.n, 0), tone: "bg-warn", label: "apontamentos contestados" } : undefined,
+    runs: nRunErrors ? { n: nRunErrors, tone: "bg-bad", label: "execuções com erro" } : undefined,
+  };
 
   return (
     <div className="mx-auto max-w-[1180px] space-y-6 px-6 py-6">
@@ -56,6 +93,7 @@ export function OperationsView({ openRun }: { openRun: (id: string) => void }) {
         </div>
         <div className="flex items-center gap-3 text-sm">
           {updated && <span className="text-muted">Atualizado {ago(updated)}</span>}
+          <ViewerExport />
           <button onClick={load} disabled={loading} className="flex items-center gap-1.5 rounded-lg border border-line bg-sheet px-3 py-1.5 font-medium hover:bg-paper disabled:opacity-60">
             <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Atualizar
           </button>
@@ -63,119 +101,86 @@ export function OperationsView({ openRun }: { openRun: (id: string) => void }) {
       </div>
       {error && <p className="text-sm text-bad">{error}</p>}
 
-      <InfoBox id="operacao">Números acumulados de todas as execuções gravadas no banco. Execuções no modo simulado entram no volume, mas não no custo.</InfoBox>
+      <nav className="flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Assuntos da operação">
+        {TABS.map((t) => {
+          const b = badge[t.id];
+          return (
+            <button key={t.id} role="tab" id={`ops-tab-${t.id}`} aria-controls={`ops-panel-${t.id}`} aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+              className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2 text-[15px] transition-colors ${tab === t.id ? "border-blueprint font-semibold text-blueprint" : "border-transparent text-muted hover:text-ink"}`}>
+              {t.label}
+              {b && <span className={`rounded-full px-1.5 text-[11px] text-white ${b.tone}`} aria-label={`${b.n} ${b.label}`}>{b.n}</span>}
+            </button>
+          );
+        })}
+      </nav>
 
-      <section data-tour="ops-kpis" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
-        <Kpi label="Pareceres emitidos" value={m.assessments.toLocaleString("pt-BR")} sub={`${m.tickets} chamados · ${m.runs} execuções`} />
-        <Kpi label="Tempo médio por parecer" value={m.avg_duration_s !== null ? `${m.avg_duration_s.toFixed(1)} s` : "—"} sub="do checklist ao parecer"
-          help={<InfoTip text="Inclui a espera da API. No envio em lote, inclui a espera do lote." />} />
-        <Kpi label="Custo com a API" value={brl(m.cost_brl)} sub={`US$ ${m.cost_usd.toFixed(4)}`} />
-        <Kpi label="Custo médio por chamado" value={m.avg_cost_brl ? brl4(m.avg_cost_brl) : "—"} sub="só execuções no modo API"
-          help={<InfoTip text="Custo total da API dividido pelos pareceres gerados no modo API." />} />
-        <Kpi label="Valor potencial divergente" value={brl(m.amount_at_issue)} sub="soma de todos os pareceres" help={<InfoTip term="amount" />} />
-        <Kpi label="Aceite do parecer" value={acceptRate !== null ? pct(acceptRate) : "—"} tone={acceptRate === null ? undefined : acceptRate >= 0.8 ? "ok" : acceptRate >= 0.6 ? "warn" : "bad"}
-          sub={decided ? `${decided} decisões registradas` : "nenhuma decisão registrada"}
-          help={<InfoTip text="Percentual das decisões em que a pessoa analista aceitou o parecer como veio. Abaixo de 80% vale investigar os apontamentos contestados." />} />
-      </section>
+      <div role="tabpanel" id={`ops-panel-${tab}`} aria-labelledby={`ops-tab-${tab}`} className="@container/ops space-y-6">
+        {tab === "summary" && <>
+          <InfoBox id="operacao">Números acumulados de todas as execuções gravadas no banco. Execuções no modo simulado entram no volume, mas não no custo.</InfoBox>
+          <section data-tour="ops-kpis" className="grid gap-3 @[30rem]/ops:grid-cols-2 @[58rem]/ops:grid-cols-4">
+            <Kpi label="Pareceres emitidos" value={m.assessments.toLocaleString("pt-BR")} sub={`${m.tickets} chamados · ${m.runs} execuções`} />
+            <Kpi label="Valor potencial divergente" value={brl(m.amount_at_issue)} sub="soma de todos os pareceres" help={<InfoTip term="amount" />} />
+            <Kpi label="Aceite do parecer" value={acceptRate !== null ? pct(acceptRate) : "—"} tone={acceptRate === null ? undefined : acceptRate >= 0.8 ? "ok" : acceptRate >= 0.6 ? "warn" : "bad"}
+              sub={<>{decided ? `${decided} decisões registradas` : "nenhuma decisão registrada"} · <TabLink onClick={() => setTab("feedback")}>ver feedback</TabLink></>}
+              help={<InfoTip text="Percentual das decisões em que a pessoa analista aceitou o parecer como veio. Abaixo de 80% vale investigar os apontamentos contestados." />} />
+            <Kpi label="Custo com a API" value={brl(m.cost_brl)} sub={<>US$ {m.cost_usd.toFixed(4)} · <TabLink onClick={() => setTab("cost")}>ver detalhes</TabLink></>} />
+          </section>
+          {m.with_errors !== null && m.with_errors > 0 && (
+            <InfoBox tone="warn" title={`${m.with_errors} chamado${m.with_errors === 1 ? "" : "s"} terminou com erro`}>
+              {pct(m.with_errors / (m.assessments + m.with_errors), 1)} das análises falharam (ex.: planilha ilegível ou falha na API).{" "}
+              <TabLink onClick={showErrors}>Ver as execuções com erro</TabLink>
+            </InfoBox>
+          )}
+          <section className="grid gap-5 @[52rem]/ops:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <Volume days={m.by_day} metric="n" />
+            <Recommendations m={m} />
+          </section>
+        </>}
 
-      {errorsRate !== null && m.with_errors! > 0 && (
-        <InfoBox tone="warn" title={`${m.with_errors} chamado${m.with_errors === 1 ? "" : "s"} terminou com erro`}>
-          {pct(errorsRate, 1)} das análises falharam (ex.: planilha ilegível ou falha na API). Veja as execuções com erro na lista abaixo.
-        </InfoBox>
-      )}
+        {tab === "feedback" && <>
+          <Decisions m={m} />
+          <FeedbackHistoryCard history={history} openRun={openRun} />
+        </>}
 
-      <Volume days={m.by_day} />
+        {tab === "cost" && <>
+          <section className="grid gap-3 @[30rem]/ops:grid-cols-2 @[58rem]/ops:grid-cols-4">
+            <Kpi label="Custo com a API" value={brl(m.cost_brl)} sub={`US$ ${m.cost_usd.toFixed(4)}`} />
+            <Kpi label="Custo médio por chamado" value={m.avg_cost_brl ? brl4(m.avg_cost_brl) : "—"} sub="só execuções no modo API"
+              help={<InfoTip text="Custo total da API dividido pelos pareceres gerados no modo API." />} />
+            <Kpi label="Tempo médio por parecer" value={m.avg_duration_s !== null ? `${m.avg_duration_s.toFixed(1)} s` : "—"} sub="do checklist ao parecer"
+              help={<InfoTip text="Inclui a espera da API. No envio em lote, inclui a espera do lote." />} />
+            <Kpi label="Chamadas ao modelo" value={m.by_task.reduce((s, t) => s + t.calls, 0).toLocaleString("pt-BR")} sub="só chamadas reais à API" />
+          </section>
+          <section className="grid gap-5 @[52rem]/ops:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+            <Volume days={m.by_day} metric="cost_brl" />
+            <Workstreams m={m} />
+          </section>
+          <Tasks m={m} />
+        </>}
 
-      <section className="grid gap-5 lg:grid-cols-2">
-        <Recommendations m={m} />
-        <Card title="Custo por esteira" sub="Pareceres e custo da API, separados por SETA e SISR.">
-          {m.cost_by_workstream.length ? (
-            <ul className="space-y-3 text-sm">
-              {m.cost_by_workstream.map((w) => {
-                const max = Math.max(...m.cost_by_workstream.map((x) => x.cost_brl), 0.0001);
-                return (
-                  <li key={w.workstream}>
-                    <div className="mb-1 flex items-baseline justify-between gap-2">
-                      <span className={`rounded px-1.5 text-[12px] font-semibold ${w.workstream === "SETA" ? "bg-blueprint-soft text-blueprint" : "bg-[#ece6f6] text-lock"}`}>{w.workstream}</span>
-                      <span className="tabular-nums"><b>{brl4(w.cost_brl)}</b> <span className="text-muted">· {w.n} pareceres · média {brl4(w.avg_brl)}</span></span>
-                    </div>
-                    <Meter value={w.cost_brl} max={max} color={w.workstream === "SETA" ? "#2450b8" : "#6250d6"} />
-                  </li>
-                );
-              })}
-            </ul>
-          ) : <p className="text-sm text-muted">Sem custo de API registrado ainda.</p>}
-        </Card>
-      </section>
-
-      <Card tour="ops-feedback" title="Decisões da pessoa analista"
-        sub="Como as pessoas analistas reagem aos pareceres. Apontamentos contestados são os primeiros candidatos a ajuste na régua ou nos prompts.">
-        {decided ? (
-          <div className="grid gap-6 md:grid-cols-2">
-            <div>
-              <div className="flex h-3 overflow-hidden rounded-full">
-                {([["accept", "#008300"], ["adjust", "#2a78d6"], ["disagree", "#e34948"]] as const).map(([k, c]) => (
-                  <div key={k} style={{ width: `${(100 * (fb[k] ?? 0)) / decided}%`, background: c }} />
-                ))}
-              </div>
-              <ul className="mt-3 space-y-1.5 text-sm">
-                {([["accept", "Aceitos como vieram", "#008300"], ["adjust", "Ajustados (apontamentos corrigidos)", "#2a78d6"], ["disagree", "Discordâncias", "#e34948"]] as const).map(([k, l, c]) => (
-                  <li key={k} className="flex items-center gap-2"><i className="size-2.5 rounded-full" style={{ background: c }} />{l}
-                    <b className="ml-auto tabular-nums">{fb[k] ?? 0}</b><span className="w-10 text-right tabular-nums text-muted">{pct((fb[k] ?? 0) / decided)}</span></li>
-                ))}
-              </ul>
-              <p className="mt-3 text-[13px] text-muted">Em <b className="text-ink">{m.feedback_agreement.different_decision ?? 0}</b> casos a decisão final foi diferente da recomendação do Atest.AI.</p>
-            </div>
-            <div>
-              <h4 className="mb-2 text-sm font-semibold">Apontamentos contestados</h4>
-              {m.unfounded_findings.length ? (
-                <ul className="space-y-2 text-sm">
-                  {[...m.unfounded_findings].sort((a, b) => b.n - a.n).map((a, i) => {
-                    const max = m.unfounded_findings.reduce((s, x) => Math.max(s, x.n), 1);
-                    return (
-                      <li key={a.kind}>
-                        <div className="mb-0.5 flex justify-between gap-2"><span>{findingLabel(a.kind)}{i === 0 && <span className="ml-1.5 rounded bg-[#fdf1dc] px-1 text-[10px] font-semibold uppercase text-warn">revisar primeiro</span>}</span><b className="tabular-nums">{a.n}</b></div>
-                        <Meter value={a.n} max={max} color="#eda100" height={6} />
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : <p className="text-sm text-muted">Nenhum apontamento contestado até agora.</p>}
-            </div>
-          </div>
-        ) : (
-          <p className="text-sm text-muted">Nenhuma decisão registrada ainda. Elas aparecem aqui quando alguém registra a decisão no fim do parecer.</p>
-        )}
-      </Card>
-
-      <Tasks m={m} />
-      <Runs runs={runs} openRun={openRun} />
+        {tab === "runs" && <Runs key={runsFilter} runs={runs} openRun={openRun} initialFilter={runsFilter} />}
+      </div>
     </div>
   );
 }
 
+function TabLink({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return <button onClick={onClick} className="font-medium text-blueprint underline-offset-2 hover:underline">{children}</button>;
+}
+
 // ---------------------------------------------------------------------------- volume por dia
-function Volume({ days }: { days: M["by_day"] }) {
-  const [metric, setMetric] = useState<"n" | "cost_brl">("n");
+function Volume({ days, metric }: { days: M["by_day"]; metric: "n" | "cost_brl" }) {
   const data = [...days].sort((a, b) => a.day.localeCompare(b.day)).slice(-30);
   const max = Math.max(...data.map((d) => d[metric]), metric === "n" ? 1 : 0.0001);
   const total = data.reduce((s, d) => s + d[metric], 0);
   const fmt = (v: number) => (metric === "n" ? v.toLocaleString("pt-BR") : brl4(v));
   const day = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
   return (
-    <Card title="Volume por dia" sub={data.length ? `Últimos ${data.length} dia${data.length === 1 ? "" : "s"} com atividade · total ${fmt(total)}` : undefined}
-      aside={
-        <div className="flex rounded-lg bg-paper p-0.5 text-sm">
-          {([["n", "Pareceres"], ["cost_brl", "Custo"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setMetric(k)} aria-pressed={metric === k}
-              className={`rounded-md px-3 py-1 ${metric === k ? "bg-sheet font-semibold shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
-          ))}
-        </div>
-      }>
+    <Card title={metric === "n" ? "Pareceres por dia" : "Custo por dia"} sub={data.length ? `Últimos ${data.length} dia${data.length === 1 ? "" : "s"} com atividade · total ${fmt(total)}` : undefined}>
       {data.length ? (
         <div className="flex h-40 items-end gap-1.5 border-b border-line">
           {data.map((d) => (
-            <Tooltip key={d.day} className="flex h-full min-w-0 max-w-14 flex-1 flex-col justify-end" content={`${day(d.day)}: ${d.n} pareceres · ${brl4(d.cost_brl)}`}>
+            <Tooltip key={d.day} className="relative flex h-full min-w-0 max-w-14 flex-1 flex-col justify-end" content={`${day(d.day)}: ${d.n} pareceres · ${brl4(d.cost_brl)}`}>
               <div className="flex h-full flex-col justify-end">
                 {data.length <= 10 && <span className="mb-0.5 text-center text-[11px] font-medium tabular-nums">{metric === "n" ? d.n : brl(d.cost_brl)}</span>}
                 <div className="rounded-t bg-[#2a78d6] transition-[height] duration-300 hover:bg-blueprint" style={{ height: `${Math.max(2, (100 * d[metric]) / max * 0.85)}%` }} />
@@ -186,6 +191,75 @@ function Volume({ days }: { days: M["by_day"] }) {
           ))}
         </div>
       ) : <p className="text-sm text-muted">Sem atividade registrada ainda.</p>}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------- custo por esteira
+function Workstreams({ m }: { m: M }) {
+  const max = Math.max(...m.cost_by_workstream.map((x) => x.cost_brl), 0.0001);
+  return (
+    <Card title="Custo por esteira" sub="Pareceres e custo da API, separados por SETA e SISR.">
+      {m.cost_by_workstream.length ? (
+        <ul className="space-y-3 text-sm">
+          {m.cost_by_workstream.map((w) => (
+            <li key={w.workstream}>
+              <div className="mb-1 flex flex-wrap items-baseline justify-between gap-x-2">
+                <span className={`rounded px-1.5 text-[12px] font-semibold ${w.workstream === "SETA" ? "bg-blueprint-soft text-blueprint" : "bg-[#ece6f6] text-lock"}`}>{w.workstream}</span>
+                <span className="tabular-nums"><b>{brl4(w.cost_brl)}</b> <span className="text-muted">· {w.n} pareceres · média {brl4(w.avg_brl)}</span></span>
+              </div>
+              <Meter value={w.cost_brl} max={max} color={w.workstream === "SETA" ? "#2450b8" : "#6250d6"} />
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-sm text-muted">Sem custo de API registrado ainda.</p>}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------- decisões
+function Decisions({ m }: { m: M }) {
+  const fb = Object.fromEntries(m.feedback.map((f) => [f.action, f.n])) as Record<string, number>;
+  const decided = m.feedback_agreement.total;
+  return (
+    <Card tour="ops-feedback" title="Decisões da pessoa analista"
+      sub="Como as pessoas analistas reagem aos pareceres. Apontamentos contestados são os primeiros candidatos a ajuste na régua ou nos prompts.">
+      {decided ? (
+        <div className="grid gap-6 @[44rem]/ops:grid-cols-2">
+          <div>
+            <div className="flex h-3 overflow-hidden rounded-full">
+              {([["accept", "#008300"], ["adjust", "#2a78d6"], ["disagree", "#e34948"]] as const).map(([k, c]) => (
+                <div key={k} style={{ width: `${(100 * (fb[k] ?? 0)) / decided}%`, background: c }} />
+              ))}
+            </div>
+            <ul className="mt-3 space-y-1.5 text-sm">
+              {([["accept", "Aceitos como vieram", "#008300"], ["adjust", "Ajustados (apontamentos corrigidos)", "#2a78d6"], ["disagree", "Discordâncias", "#e34948"]] as const).map(([k, l, c]) => (
+                <li key={k} className="flex items-center gap-2"><i className="size-2.5 rounded-full" style={{ background: c }} />{l}
+                  <b className="ml-auto tabular-nums">{fb[k] ?? 0}</b><span className="w-10 text-right tabular-nums text-muted">{pct((fb[k] ?? 0) / decided)}</span></li>
+              ))}
+            </ul>
+            <p className="mt-3 text-[13px] text-muted">Em <b className="text-ink">{m.feedback_agreement.different_decision ?? 0}</b> casos a decisão final foi diferente da recomendação do Atest.AI.</p>
+          </div>
+          <div>
+            <h4 className="mb-2 text-sm font-semibold">Apontamentos contestados</h4>
+            {m.unfounded_findings.length ? (
+              <ul className="space-y-2 text-sm">
+                {[...m.unfounded_findings].sort((a, b) => b.n - a.n).map((a, i) => {
+                  const max = m.unfounded_findings.reduce((s, x) => Math.max(s, x.n), 1);
+                  return (
+                    <li key={a.kind}>
+                      <div className="mb-0.5 flex justify-between gap-2"><span>{findingLabel(a.kind)}{i === 0 && <span className="ml-1.5 rounded bg-[#fdf1dc] px-1 text-[10px] font-semibold uppercase text-warn">revisar primeiro</span>}</span><b className="tabular-nums">{a.n}</b></div>
+                      <Meter value={a.n} max={max} color="#eda100" height={6} />
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p className="text-sm text-muted">Nenhum apontamento contestado até agora.</p>}
+          </div>
+        </div>
+      ) : (
+        <p className="text-sm text-muted">Nenhuma decisão registrada ainda. Elas aparecem aqui quando alguém registra a decisão no fim do parecer.</p>
+      )}
     </Card>
   );
 }
@@ -216,6 +290,116 @@ function Recommendations({ m }: { m: M }) {
           </ul>
         </>
       ) : <p className="text-sm text-muted">Nenhum parecer ainda.</p>}
+    </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------- histórico de feedbacks
+type HistoryRow =
+  | { type: "decision"; at: string; key: string; d: History["decisions"][number] }
+  | { type: "finding"; at: string; key: string; f: History["findings"][number] };
+
+const ACTION: Record<string, { label: string; cls: string }> = {
+  accept: { label: "Aceitou", cls: "bg-[#e3f2ea] text-ok" },
+  adjust: { label: "Ajustou", cls: "bg-blueprint-soft text-blueprint" },
+  disagree: { label: "Discordou", cls: "bg-[#fbe6e5] text-bad" },
+};
+
+/** Tudo o que as pessoas analistas registraram (decisão do parecer e acertou/errou de cada apontamento), do mais novo ao mais antigo. */
+function FeedbackHistoryCard({ history, openRun }: { history: History | null; openRun: (id: string, ticket?: string) => void }) {
+  const [filter, setFilter] = useState<"all" | "decision" | "finding">("all");
+  const [q, setQ] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const rows = useMemo<HistoryRow[]>(() => {
+    if (!history) return [];
+    return [
+      ...history.decisions.map((d) => ({ type: "decision" as const, at: d.created_at, key: `d${d.id}`, d })),
+      ...history.findings.map((f) => ({ type: "finding" as const, at: f.created_at, key: `f${f.id}`, f })),
+    ].sort((a, b) => b.at.localeCompare(a.at));
+  }, [history]);
+  const text = (r: HistoryRow) => r.type === "decision"
+    ? `${r.d.ticket_id} ${r.d.comment} ${r.d.author ?? ""} ${r.d.unfounded_findings.map(findingLabel).join(" ")}`
+    : `${r.f.ticket_id} ${r.f.comment} ${r.f.author ?? ""} ${findingLabel(r.f.finding_kind)} ${r.f.finding_description}`;
+  const list = rows.filter((r) => (filter === "all" || r.type === filter) && (!q || text(r).toLowerCase().includes(q.toLowerCase())));
+  const n = { decision: history?.decisions.length ?? 0, finding: history?.findings.length ?? 0 };
+  const when = (s: string) => new Date(s).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const open = (run: string | null, ticket: string) => run && openRun(run, ticket);
+
+  return (
+    <Card tour="ops-feedback-history" title="Histórico de feedbacks"
+      sub="Tudo o que as pessoas analistas registraram, do mais novo ao mais antigo. Clique num item para abrir o parecer do chamado."
+      aside={history && rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className="flex rounded-lg bg-paper p-0.5">
+            {([["all", `Todos (${rows.length})`], ["decision", `Decisões (${n.decision})`], ["finding", `Apontamentos (${n.finding})`]] as const).map(([k, l]) => (
+              <button key={k} onClick={() => { setFilter(k); setShown(PAGE); }} aria-pressed={filter === k}
+                className={`rounded-md px-2.5 py-1 ${filter === k ? "bg-sheet font-semibold shadow-sm" : "text-muted hover:text-ink"}`}>{l}</button>
+            ))}
+          </div>
+          <label className="flex items-center gap-1.5 rounded-lg border border-line px-2 py-1 focus-within:border-blueprint">
+            <Search size={14} className="text-muted" />
+            <input value={q} onChange={(e) => { setQ(e.target.value); setShown(PAGE); }} placeholder="Chamado, comentário ou autor" className="w-48 bg-transparent outline-none" />
+          </label>
+        </div>
+      )}>
+      {!history ? (
+        <p className="text-sm text-muted">Não foi possível carregar o histórico. Clique em Atualizar para tentar de novo.</p>
+      ) : !rows.length ? (
+        <p className="text-sm text-muted">Nenhum feedback registrado ainda. Eles aparecem aqui quando alguém registra a decisão no fim do parecer ou marca um apontamento como certo ou errado.</p>
+      ) : !list.length ? (
+        <p className="text-sm text-muted">Nenhum feedback com este filtro.</p>
+      ) : (
+        <ul className="-mx-5 divide-y divide-line/70 border-t border-line/70">
+          {list.slice(0, shown).map((r) => {
+            const ticket = r.type === "decision" ? r.d.ticket_id : r.f.ticket_id;
+            const run = r.type === "decision" ? r.d.run_id : r.f.run_id;
+            const comment = r.type === "decision" ? r.d.comment : r.f.comment;
+            const author = r.type === "decision" ? r.d.author : r.f.author;
+            return (
+              <li key={r.key}>
+                <button onClick={() => open(run, ticket)} disabled={!run}
+                  className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 px-5 py-2.5 text-left text-sm enabled:hover:bg-paper/60 disabled:cursor-default">
+                  {r.type === "decision" ? (
+                    <span className={`mt-0.5 w-[92px] rounded px-1.5 py-0.5 text-center text-[11px] font-semibold ${ACTION[r.d.action]?.cls ?? "bg-paper text-muted"}`}>{ACTION[r.d.action]?.label ?? r.d.action}</span>
+                  ) : (
+                    <span className={`mt-0.5 flex w-[92px] items-center justify-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${r.f.verdict === "correct" ? "bg-[#e3f2ea] text-ok" : "bg-[#fbe6e5] text-bad"}`}>
+                      {r.f.verdict === "correct" ? <ThumbsUp size={11} /> : <ThumbsDown size={11} />}{r.f.verdict === "correct" ? "Acertou" : "Errou"}
+                    </span>
+                  )}
+                  <span className="min-w-0">
+                    {r.type === "decision" ? (
+                      <span className="block">
+                        <b className="tabular-nums">Chamado {ticket}</b>
+                        <span className="text-muted"> · decisão do parecer · Atest.AI: </span>{REC[r.d.atest_recommendation]?.label ?? r.d.atest_recommendation}
+                        {r.d.final_decision && r.d.final_decision !== r.d.atest_recommendation && <><span className="text-muted"> → decisão final: </span><b>{REC[r.d.final_decision]?.label ?? r.d.final_decision}</b></>}
+                      </span>
+                    ) : (
+                      <span className="block">
+                        <b className="tabular-nums">Chamado {ticket}</b>
+                        <span className="text-muted"> · apontamento {r.f.finding_index + 1}: </span>{findingLabel(r.f.finding_kind)}
+                        {r.f.finding_description && <span className="block truncate text-[13px] text-muted">{r.f.finding_description}</span>}
+                      </span>
+                    )}
+                    {r.type === "decision" && r.d.unfounded_findings.length > 0 && (
+                      <span className="block text-[13px] text-muted">Não procedentes: {r.d.unfounded_findings.map(findingLabel).join(", ")}</span>
+                    )}
+                    {comment && <span className="mt-0.5 block text-[13px] italic">“{comment}”</span>}
+                  </span>
+                  <span className="flex items-center gap-2 text-right text-[12px] text-muted">
+                    <span>{when(r.at)}{author && <span className="block">{author}</span>}</span>
+                    {run && <ChevronRight size={16} className="transition group-hover:translate-x-0.5 group-hover:text-ink" />}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {list.length > shown && (
+        <button onClick={() => setShown((s) => s + PAGE)} className="mt-3 w-full rounded-lg border border-line py-1.5 text-sm font-medium text-muted hover:bg-paper hover:text-ink">
+          Mostrar mais ({list.length - shown})
+        </button>
+      )}
     </Card>
   );
 }
@@ -270,8 +454,10 @@ function Tasks({ m }: { m: M }) {
 }
 
 // ---------------------------------------------------------------------------- execuções
-function Runs({ runs, openRun }: { runs: RunSummary[]; openRun: (id: string) => void }) {
-  const [filter, setFilter] = useState<"all" | "api" | "simulated" | "errors">("all");
+type RunFilter = "all" | "api" | "simulated" | "errors";
+
+function Runs({ runs, openRun, initialFilter = "all" }: { runs: RunSummary[]; openRun: (id: string) => void; initialFilter?: RunFilter }) {
+  const [filter, setFilter] = useState<RunFilter>(initialFilter);
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(PAGE);
   const list = useMemo(() => runs.filter((e) =>
@@ -279,7 +465,7 @@ function Runs({ runs, openRun }: { runs: RunSummary[]; openRun: (id: string) => 
     (!q || `${e.id} ${e.label ?? ""} ${e.tickets.join(" ")}`.toLowerCase().includes(q.toLowerCase()))), [runs, filter, q]);
   const nErr = runs.filter((e) => e.errors && Object.keys(e.errors).length).length;
   return (
-    <Card tour="ops-runs" title="Execuções recentes" sub="Clique numa execução para abrir os pareceres dela na Análise."
+    <Card tour="ops-runs" title="Execuções recentes" sub="Registro técnico de cada rodada: modo, fase, erros e custo. Clique numa execução para abrir os pareceres dela na Análise."
       aside={
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <div className="flex rounded-lg bg-paper p-0.5">

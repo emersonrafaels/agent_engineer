@@ -26,7 +26,9 @@ CASOS = [
     pytest.param(
         "00531877",
         R.APPROVE_WITH_CAVEATS,
-        {"price_above_reference", "quantity_above_expected", "relevant_amount_at_issue"},
+        # com o BDI (LPU × 1,10 no Sudeste) o excedente do preço cai e a nota de Orçamento já fica abaixo do teto do
+        # valor em questão: o apontamento de teto não desconta mais nada
+        {"price_above_reference", "quantity_above_expected"},
         id="ressalvas_ar_condicionado_com_valor_em_questao",
     ),
     pytest.param("00534519", R.RETURN_TO_SUPPLIER, {"duplicate_item"}, id="devolve_item_cobrado_duas_vezes"),

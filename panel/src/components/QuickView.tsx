@@ -5,7 +5,7 @@ import { locate } from "../evidence";
 import { whereLabel, type GoTo } from "./FindingEvidence";
 import { tint, ScoreGauge } from "./ScoreBadge";
 import type { ExplainKind } from "./ExplainDialog";
-import { actions, highlight, SentenceList, splitLead, type TicketLinks } from "./ui/RichText";
+import { actions, DraftNote, highlight, SentenceList, splitLead, type TicketLinks } from "./ui/RichText";
 import { Tooltip } from "./ui/Tooltip";
 import { ValidatorsStrip } from "./Validators";
 import { Fold, FoldBody, FoldTitle } from "./ui/Fold";
@@ -214,6 +214,7 @@ export function QuickView({ p, rubric, flagged, shown, links, onCompare, onExpla
             </button>
           </div>
           <FoldBody>
+          {p.recommendation === "detailed_review" && <DraftNote />}
           {unfounded.size > 0 && <p className="mt-2 rounded-md bg-[#fdf6e4] px-3 py-1.5 text-[13px]">Você marcou apontamentos como não procedentes: retire-os da mensagem antes de enviar.</p>}
           <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">
             {steps.map((a, i) => <li key={i}>{highlight(a, (items) => goTo("quote", { items }))}</li>)}

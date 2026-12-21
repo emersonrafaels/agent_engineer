@@ -3,9 +3,9 @@
 1. A planilha Excel é lida por regra (repository.read_ticket_quote), sem LLM; o que ela não trouxer vem do chamado.
 2. O modelo principal confere cada item contra o escopo: aderente / fora do escopo / a justificar, quantidade
    plausível, duplicidade e código equivalente na LPU.
-3. Regras determinísticas: preço × LPU, item Não LPU com similar na LPU (preço comparado ao do similar),
-   duplicidade textual, coerência planilha × chamado e valor em questão (item inteiro ou só o excedente, conforme
-   config/rubric.toml).
+3. Regras determinísticas: preço × LPU com o BDI da região da agência (OK se preço ≤ preço LPU × BDI; acima, NOK),
+   item Não LPU com similar na LPU (preço comparado ao do similar, também com o BDI), duplicidade textual, coerência
+   planilha × chamado e valor em questão (item inteiro ou só o excedente, conforme config/rubric.toml).
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ from atest.application.stages.scope import ScopeStage
 from atest.application.telemetry import event
 from atest.domain import (
     AmountAtIssue,
+    BdiCheck,
     EvaluatedItem,
     Finding,
     ItemClassification,
@@ -61,10 +62,12 @@ class QuoteStage(AnalysisStage):
             ctx.quote_notes.append(f"Orçamento não lido: {e}")
             return
         assert ctx.scope is not None
+        # BDI da região da agência na esteira: multiplica o preço LPU de cada item (sem BDI, vale a LPU pura).
+        ctx.bdi = self.references.bdi(ctx.ticket.data.branch, ctx.ticket.data.workstream.value)
         # 2. O modelo principal confere cada item contra o escopo e a LPU, e a cobertura de cada serviço pedido.
         review = self.review_items(ctx.session, ctx.ticket, ctx.scope, quote)
         # 3. As regras transformam a conferência em itens avaliados, apontamentos e observações.
-        items, findings, notes = self.flag(ctx.ticket, quote, review)
+        items, findings, notes = self.flag(ctx.ticket, quote, review, ctx.bdi)
         # Serviço pedido que o modelo não conferiu também vira observação.
         ctx.items, ctx.quote_notes = items, notes + self.unchecked_services(
             ctx.scope, review
@@ -310,17 +313,22 @@ class QuoteStage(AnalysisStage):
         return diffs
 
     def flag(
-        self, ticket: LoadedTicket, quote: Quote, review: QuoteReview
+        self,
+        ticket: LoadedTicket,
+        quote: Quote,
+        review: QuoteReview,
+        bdi: BdiCheck | None = None,
     ) -> tuple[list[EvaluatedItem], list[Finding], list[str]]:
         """Itens avaliados, apontamentos e observações (não pontuadas).
 
         Combina a leitura do modelo com as regras: planilha × chamado, serviço pedido sem item, classificação do
-        item, quantidade, preço × LPU (com [price_tolerance_pct]) e duplicidade (do modelo ou textual).
+        item, quantidade, preço × LPU × BDI e duplicidade (do modelo ou textual).
 
         Args:
-            ticket: chamado (esteira define a LPU).
+            ticket: chamado (esteira define a LPU; agência e esteira, o BDI).
             quote: orçamento lido da planilha.
             review: conferência do modelo (por item e por serviço pedido).
+            bdi: BDI da agência na esteira; None busca nas referências.
 
         Returns:
             (itens avaliados com seus apontamentos e valor em questão; todos os apontamentos, gerais primeiro e
@@ -328,6 +336,8 @@ class QuoteStage(AnalysisStage):
         """
         # LPU da esteira (código → item de referência) e a conferência do modelo por número do item.
         lpu = self.references.lpu.get(ticket.data.workstream.value, {})
+        if bdi is None:
+            bdi = self.references.bdi(ticket.data.branch, ticket.data.workstream.value)
         by_n: dict[int, ItemReview] = {r.n: r for r in review.items}
         items: list[EvaluatedItem] = []
         notes: list[str] = []
@@ -374,13 +384,13 @@ class QuoteStage(AnalysisStage):
             ref = (
                 lpu.get(r.lpu_code) if r and item.lpu else None
             )  # item fora da LPU não tem preço de referência na tabela
-            price_finding, note = self._price_check(item, ref, label)
+            price_finding, note = self._price_check(item, ref, label, bdi)
             findings += price_finding
             notes += note
             # Item Não LPU que tem similar na LPU: o fornecedor poderia ter usado o item da tabela.
             similar = self._similar_lpu(item, r, lpu)
             if similar and not any(f.kind in WHOLE_ITEM for f in findings):
-                findings += self._similar_check(item, similar)
+                findings += self._similar_check(item, similar, bdi)
             # Duplicidade apontada pelo modelo ou, se ele não viu, pela comparação de texto com os itens anteriores.
             if dup := (r.duplicate_of if r else 0) or self._textual_duplicate(
                 item, items
@@ -408,13 +418,17 @@ class QuoteStage(AnalysisStage):
                         if item.lpu
                         else "NO_REFERENCE"
                     ),
-                    reference_price=ref.reference_price if ref else None,
+                    reference_price=round(ref.reference_price * bdi.factor, 2) if ref else None,
+                    lpu_price=ref.reference_price if ref else None,
+                    bdi=bdi.factor if ref or similar else None,
                     similar_lpu=similar,
                     expected_quantity_max=qmax,
                     amount_at_issue=self._amount_at_issue(item, findings),
                     findings=findings,
                 )
             )
+        if bdi.note and any(i.lpu_price is not None or i.similar_lpu for i in items):
+            notes.append(bdi.note)  # agência ou região fora da tabela de BDI: o engenheiro sabe que valeu a LPU pura
         if review.notes:
             notes.append(review.notes)
         return items, general + [f for i in items for f in i.findings], notes
@@ -481,15 +495,24 @@ class QuoteStage(AnalysisStage):
             )
         ]
 
+    @staticmethod
+    def _bdi_text(rp: float, bdi: BdiCheck) -> str:
+        """Referência na evidência: "R$ 12,50 (LPU R$ 10,00 × BDI Nordeste 1,25)", ou só o preço LPU sem BDI."""
+        if not bdi.found:
+            return brl(rp)
+        factor = f"{bdi.factor:.2f}".replace(".", ",")
+        return f"{brl(round(rp * bdi.factor, 2))} (LPU {brl(rp)} × BDI {bdi.region} {factor})"
+
     def _price_check(
-        self, item: QuoteItem, ref: LpuItem | None, label: str
+        self, item: QuoteItem, ref: LpuItem | None, label: str, bdi: BdiCheck
     ) -> tuple[list[Finding], list[str]]:
-        """Preço unitário × preço de referência da LPU, com a tolerância de [price_tolerance_pct].
+        """Preço unitário × preço LPU da agência (preço LPU × BDI da região): OK até ele; acima, apontamento (NOK).
 
         Args:
             item: item do orçamento.
             ref: item equivalente na LPU (None se não há equivalente ou o item é fora da LPU).
             label: referência do item usada no apontamento.
+            bdi: BDI da agência na esteira (fator 1,0 sem BDI).
 
         Returns:
             (apontamento `price_above_reference` sobre o excedente, se houver; observação quando as unidades diferem).
@@ -501,17 +524,19 @@ class QuoteStage(AnalysisStage):
         if not same_unit(item.unit, ref.unit, item.quantity):
             msg = f"Item {item.n}: cobrado em '{item.unit}' e a referência {ref.code} da LPU é em '{ref.unit}'; o preço não foi comparado"
             return [], [msg]
-        # Dentro da tolerância: preço aceito.
-        if item.unit_value <= ref.reference_price * (
-            1 + self.rubric.price_tolerance_pct / 100
-        ):
+        # Até o preço LPU × BDI: preço aceito (OK).
+        p, limit = item.unit_value, round(ref.reference_price * bdi.factor, 2)
+        if p <= limit + 1e-9:
             return [], []
-        # Acima: o valor em questão é a diferença de preço × quantidade.
-        p, rp = item.unit_value, ref.reference_price
-        excess = round((p - rp) * item.quantity, 2)
-        evidence = f"{brl(p)} por {item.unit} contra referência {ref.code} de {brl(rp)} (+{(p / rp - 1) * 100:.0f}%; excedente {brl(excess)})"
+        # Acima (NOK): o valor em questão é a diferença para o preço LPU × BDI, vezes a quantidade.
+        excess = round((p - limit) * item.quantity, 2)
+        pct = (p / limit - 1) * 100
+        evidence = (
+            f"{brl(p)} por {item.unit} contra referência {ref.code} de {self._bdi_text(ref.reference_price, bdi)} "
+            f"(+{pct:.0f}%; excedente {brl(excess)})"
+        )
         f = self.scorer.finding("price_above_reference", evidence, label, excess)
-        headline = f"item {item.n}: {(p / rp - 1) * 100:.0f}% acima da LPU ({brl(excess)})"
+        headline = f"item {item.n}: {pct:.0f}% acima da LPU{' com BDI' if bdi.found else ''} ({brl(excess)})"
         return [f.model_copy(update={"headline": headline})], []
 
     @staticmethod
@@ -527,26 +552,28 @@ class QuoteStage(AnalysisStage):
             return None
         return lpu.get(r.similar_lpu_code.strip())
 
-    def _similar_check(self, item: QuoteItem, ref: LpuItem) -> list[Finding]:
-        """Apontamento `similar_lpu_item`: o item Não LPU tem similar na LPU; o preço é comparado ao do similar.
+    def _similar_check(self, item: QuoteItem, ref: LpuItem, bdi: BdiCheck) -> list[Finding]:
+        """Apontamento `similar_lpu_item`: o item Não LPU tem similar na LPU; o preço é comparado ao do similar × BDI.
 
         Args:
             item: item Não LPU do orçamento.
             ref: item similar da LPU.
+            bdi: BDI da agência na esteira (fator 1,0 sem BDI).
 
         Returns:
-            Um apontamento; o valor em questão é o que passa do preço do similar (com [price_tolerance_pct]) quando as
-            unidades são comparáveis, senão zero.
+            Um apontamento; o valor em questão é o que passa do preço do similar × BDI quando as unidades são
+            comparáveis, senão zero.
         """
-        p, rp = item.unit_value, ref.reference_price
+        p, limit = item.unit_value, round(ref.reference_price * bdi.factor, 2)
+        ref_text = self._bdi_text(ref.reference_price, bdi)
         excess = 0.0
         if not same_unit(item.unit, ref.unit, item.quantity):
             price = f"cobrado em '{item.unit}' e o similar é em '{ref.unit}': preço não comparado"
-        elif p > rp * (1 + self.rubric.price_tolerance_pct / 100):
-            excess = round((p - rp) * item.quantity, 2)
-            price = f"{brl(p)} por {item.unit} contra {brl(rp)} do similar (+{(p / rp - 1) * 100:.0f}%; excedente {brl(excess)})"
+        elif p > limit + 1e-9:
+            excess = round((p - limit) * item.quantity, 2)
+            price = f"{brl(p)} por {item.unit} contra {ref_text} do similar (+{(p / limit - 1) * 100:.0f}%; excedente {brl(excess)})"
         else:
-            price = f"{brl(p)} por {item.unit}, dentro do preço do similar ({brl(rp)})"
+            price = f"{brl(p)} por {item.unit}, dentro do preço do similar ({ref_text})"
         evidence = (
             f"Item {item.n} ({item.description}) é Não LPU, mas a LPU tem item similar: {ref.code} "
             f"({ref.description}); {price}"

@@ -63,7 +63,7 @@ export function FindingFeedbackDialog({ assessmentId, index, finding, previous, 
         <header className="flex items-start justify-between gap-4 border-b border-line px-6 py-4">
           <div className="min-w-0">
             <h2 id="ffb-title" className="largo text-xl font-bold">Este apontamento está certo?</h2>
-            <p className="mt-0.5 text-sm text-muted">O seu feedback fica gravado e ajuda a calibrar a régua e os prompts.</p>
+            <p className="mt-0.5 text-sm text-muted">O seu feedback fica gravado e ajuda a calibrar a régua e os agentes.</p>
           </div>
           <button aria-label="Fechar" onClick={onClose} disabled={saving} className="rounded-full p-1.5 hover:bg-paper"><X size={18} /></button>
         </header>

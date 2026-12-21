@@ -157,7 +157,12 @@ export interface EvaluatedItem extends QuoteItem {
   classification: "compliant" | "out_of_scope" | "to_justify";
   reason: string;
   lpu_code: string;
+  /** preço de referência na agência: preço LPU × BDI da região (sem BDI, o próprio preço LPU) */
   reference_price: number | null;
+  /** preço LPU puro, antes do BDI (pareceres antigos não têm) */
+  lpu_price?: number | null;
+  /** fator BDI aplicado ao preço LPU, 1 = sem BDI (pareceres antigos não têm) */
+  bdi?: number | null;
   /** item Não LPU: o item da LPU que cumpre a mesma função (ex.: parede removível → parede de drywall) */
   similar_lpu?: LpuItem | null;
   expected_quantity_max: number | null;
@@ -300,6 +305,8 @@ export interface Assessment {
   coherence?: CoherenceReview | null;
   /** contrato do fornecedor para a categoria (pareceres antigos não têm) */
   contract?: ContractCheck | null;
+  /** BDI da região da agência aplicado aos preços LPU (pareceres antigos não têm) */
+  bdi?: BdiCheck | null;
   summary: string;
   supplier_message: string;
   llm_calls: LlmCall[];
@@ -684,6 +691,12 @@ export interface Feedback extends FeedbackInput {
   atest_recommendation: Recommendation;
 }
 
+/** Histórico de feedbacks da aba Operação: cada linha traz a execução do parecer, para abrir o chamado nela. */
+export interface FeedbackHistory {
+  decisions: (Feedback & { run_id: string | null })[];
+  findings: (FindingFeedback & { run_id: string | null })[];
+}
+
 export interface RunSummary {
   id: string;
   created_at: string;
@@ -1054,6 +1067,15 @@ export interface BacktestComparison {
 export const backtestExportUrl = (id: string, format: "xlsx" | "json", compare?: string | null) =>
   `/api/runs/${id}/backtest/export?${new URLSearchParams({ format, ...(compare ? { compare } : {}) })}`;
 
+/** Versão de leitura (um HTML/ASPX com os pareceres embutidos, para compartilhar; viewer/README.md). */
+export const viewerExportUrl = (format: "aspx" | "html" | "json", o: { allVersions?: boolean; photos?: boolean; runs?: string[] } = {}) =>
+  `/api/viewer/export?${new URLSearchParams({
+    format,
+    ...(o.allVersions ? { all_versions: "true" } : {}),
+    ...(o.photos === false ? { photos: "false" } : {}),
+    ...(o.runs?.length ? { runs: o.runs.join(",") } : {}),
+  })}`;
+
 export interface BacktestSummary extends RunSummary {
   options: { backtest?: BacktestOptions } | null;
 }
@@ -1179,6 +1201,7 @@ export const api = {
   sendFindingFeedback: (id: number, index: number, f: FindingFeedbackInput) =>
     ask<FindingFeedback>(`/api/assessments/${id}/findings/${index}/feedback`, { method: "POST", body: JSON.stringify(f) }),
   metrics: () => ask<OperationsView>("/api/metrics"),
+  feedbackHistory: () => ask<FeedbackHistory>("/api/feedbacks"),
   sendTicket: (data: FormData) => ask<TicketSummary>("/api/tickets", { method: "POST", body: data }),
   deleteTicket: (id: string) => ask<void>(`/api/tickets/${id}`, { method: "DELETE" }),
   importStart: (data: FormData) => ask<{ token: string; batch: string; rows: number; unknown_columns: string[] }>("/api/imports", { method: "POST", body: data }),
@@ -1341,7 +1364,7 @@ export interface AdminUser {
 export type AdminSection = "rubric" | "checklists" | "catalog" | "ui";
 
 /** Revisão da API que este front-end espera (atest/api.py: PANEL_API). */
-export const PANEL_API = 11;
+export const PANEL_API = 12;
 export const serverOutdated = (c: AppSettings | null) => !!c && (c.panel_api ?? 0) < PANEL_API;
 
 const TOKEN_KEY = "atest.admin.token";
@@ -1449,6 +1472,14 @@ export interface Contract {
   author: string;
   created_at: string | null;
   published_at: string | null;
+}
+/** BDI aplicado aos preços LPU: o fator da região da agência na esteira (ou o motivo de não haver) */
+export interface BdiCheck {
+  found: boolean;
+  factor: number;
+  region: string;
+  workstream: string;
+  note: string;
 }
 export interface ContractCheck {
   found: boolean;

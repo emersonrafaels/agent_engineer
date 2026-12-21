@@ -481,12 +481,22 @@ class Settings(BaseModel):
 
     @property
     def references_dir(self) -> Path:
-        """Referências versionadas no git, uma pasta por tipo de dado (lpu/, contracts/, catalog/)."""
+        """Referências versionadas no git, uma pasta por tipo de dado (lpu/, bdi/, agencias/, contracts/, catalog/)."""
         return self._abs(self.paths.references) if self.paths.references else self.data_dir / "references"
 
     @property
     def lpu_dir(self) -> Path:
         return self.references_dir / "lpu"
+
+    @property
+    def bdi_dir(self) -> Path:
+        """Tabela de BDI: bdi.xlsx (regiao, esteira, bdi)."""
+        return self.references_dir / "bdi"
+
+    @property
+    def agencies_dir(self) -> Path:
+        """Base de agências: agencias.xlsx (numero_do_ponto, agencia, regiao); dá a região para o BDI."""
+        return self.references_dir / "agencias"
 
     @property
     def catalog_file(self) -> Path | None:

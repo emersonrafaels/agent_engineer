@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from atest.application.ports import StagePorts, default_ports
 from atest.domain import (
     Attachment,
+    BdiCheck,
     ChecklistResult,
     ClassifiedAttachment,
     ContractCheck,
@@ -84,6 +85,7 @@ class AnalysisContext:
         integrity: nome da foto → data EXIF, origem de reaproveitamento e sinais de integridade.
         coherence: categoria/sintoma × causa vista nas evidências e solução × problema relatado.
         contract: contrato do fornecedor para a categoria (ou o motivo de não haver).
+        bdi: BDI da região da agência aplicado aos preços LPU (ou o motivo de não haver).
         score: notas, score, confiança e recomendação.
         amount_at_issue: valor em questão somado dos itens, em R$.
         amount_at_issue_pct: valor em questão em % do total do orçamento.
@@ -112,6 +114,7 @@ class AnalysisContext:
     integrity: dict[str, dict] = field(default_factory=dict)
     coherence: CoherenceReview | None = None
     contract: ContractCheck | None = None
+    bdi: BdiCheck | None = None
     score: ScoreResult | None = None
     amount_at_issue: float = 0.0
     amount_at_issue_pct: float = 0.0
@@ -194,9 +197,12 @@ class AnalysisContext:
         priced = [i for i in self.items if i.reference_price and not i.contract_price]
         for i in priced:
             pct = 100 * (i.unit_value / i.reference_price - 1)
-            out.append(
-                f"Preço do item {i.n}: {brl(i.unit_value)} × LPU {brl(i.reference_price)} ({pct:+.0f}%)"
-            )
+            if self.bdi and self.bdi.found and i.lpu_price is not None and i.bdi:
+                factor = f"{i.bdi:.2f}".replace(".", ",")
+                ref = f"LPU com BDI {brl(i.reference_price)} (LPU {brl(i.lpu_price)} × BDI {self.bdi.region} {factor})"
+            else:
+                ref = f"LPU {brl(i.reference_price)}"
+            out.append(f"Preço do item {i.n}: {brl(i.unit_value)} × {ref} ({pct:+.0f}%)")
         if self.items and not priced and not any(i.contract_price for i in self.items):
             out.append(
                 "Nenhum item tem equivalente na LPU: o preço não pôde ser comparado com a LPU"

@@ -51,10 +51,10 @@ export function Kpi({ label, value, sub, help, delta, tone, badge }: {
 }) {
   const color = tone === "ok" ? "text-ok" : tone === "bad" ? "text-bad" : tone === "warn" ? "text-warn" : "";
   return (
-    <div className="flex flex-col rounded-xl border border-line bg-sheet p-4">
-      <div className="flex items-start justify-between gap-1 text-[13px] text-muted"><span>{label}</span>{help}</div>
+    <div className="@container flex min-w-0 flex-col rounded-xl border border-line bg-sheet p-4">
+      <div className="flex items-start justify-between gap-1 text-[13px] text-muted"><span className="min-w-0">{label}</span>{help}</div>
       <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-        <span className={`largo text-[26px] font-bold leading-tight tabular-nums ${color}`}>{value}</span>
+        <span className={`largo min-w-0 text-[clamp(1.125rem,11.5cqi,1.625rem)] font-bold leading-tight tabular-nums [overflow-wrap:anywhere] ${color}`}>{value}</span>
         {badge}
         {delta && <Delta d={delta} />}
       </div>

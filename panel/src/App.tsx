@@ -19,7 +19,7 @@ import { PARECER_MODE_EVENT } from "./components/QuickView";
 import { Onboarding, onboardingDone, onboardingSlides } from "./components/Onboarding";
 import { versionLabel } from "./version";
 import { EMPTY_FILTERS, loadFilters, matches, saveFilters, verdictOf, type ListFilters } from "./ticketFilters";
-import { OperationsView } from "./components/OperationsView";
+import { OperationsView, OPS_TAB_EVENT, type OpsTab } from "./components/OperationsView";
 import { NewTicket } from "./components/NewTicket";
 import { RerunDialog } from "./components/RerunDialog";
 import { ValidationView } from "./components/ValidationView";
@@ -470,7 +470,7 @@ export default function App() {
 
       {/* o portal fica montado depois da 1ª visita: rascunhos não se perdem ao consultar outras telas */}
       {adminVisited && (
-        <main hidden={view !== "admin"} className="grade row-span-2 min-h-0 overflow-y-auto">
+        <main hidden={view !== "admin"} className="grade relative row-span-2 min-h-0 overflow-y-auto">
           <AdminView goToValidation={() => setView("validation")} outdated={serverOutdated(config)} onAnalysesCleared={(r) => {
             // a execução aberta pode ter perdido pareceres: sai da tela e a lista recarrega o "último parecer" de cada chamado
             if (execution && r.runs_touched.includes(execution.id)) setRun(null);
@@ -479,11 +479,11 @@ export default function App() {
         </main>
       )}
       {view === "admin" ? null : view === "scenarios" ? (
-        <main className="grade row-span-2 min-h-0 overflow-y-auto">
+        <main className="grade relative row-span-2 min-h-0 overflow-y-auto">
           <ScenariosView tickets={shownTickets} tags={scenarioTags} datasets={shownDatasets} openTicket={openFromScenarios} selectTickets={selectFromScenarios} />
         </main>
       ) : view === "validation" && config ? (
-        <main className="grade row-span-2 min-h-0 overflow-y-auto">
+        <main className="grade relative row-span-2 min-h-0 overflow-y-auto">
           <ValidationView config={config} openCase={(ex, ch) => openRun(ex, ch)} backtest={ui.sections.backtest} />
         </main>
       ) : <>
@@ -522,7 +522,7 @@ export default function App() {
           toggle={(id) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; })}
           setAll={(ids, mark) => setSelected((s) => { const n = new Set(s); ids.forEach((i) => (mark ? n.add(i) : n.delete(i))); return n; })} />
 
-        <main className="grade min-h-0 overflow-y-auto">
+        <main className="grade relative min-h-0 overflow-y-auto">
           {view === "metrics" ? (
             <OperationsView openRun={openRun} />
           ) : detail_level ? (
@@ -714,6 +714,8 @@ function HelpMenu({ open, setOpen, slides, welcome, tour, glossary, reset }: { o
   );
 }
 
+const opsTab = (t: OpsTab) => window.dispatchEvent(new CustomEvent(OPS_TAB_EVENT, { detail: t }));
+
 /** Passos do tour de cada seção. Passos cujo alvo não está na tela são pulados. */
 function buildTour(view: View, a: { toAnalysis: () => void; toAssessment: () => void; hasAssessment: boolean; ui: UiConfig }): TourStep[] {
   const help: TourStep = { target: "help", title: "Ajuda sempre à mão", body: <p>Refaça o tour, abra o glossário ou reexiba as dicas pelo menu <b>Ajuda</b>. Os ícones <b>(i)</b> explicam cada termo.</p> };
@@ -743,10 +745,10 @@ function buildTour(view: View, a: { toAnalysis: () => void; toAssessment: () => 
   }
   if (view === "metrics") {
     return [
-      { target: "ops-kpis", title: "Operação", body: <p>Tudo o que já passou pelo Atest.AI neste ambiente: volume, custo e valor potencial divergente.</p> },
-      { target: "ops-feedback", title: "Decisões das pessoas analistas", body: <p>Apontamentos marcados como improcedentes são os primeiros candidatos a ajuste na régua ou nos prompts.</p> },
-      { target: "ops-tasks", title: "Custo por tarefa", body: <p>Latência, tokens e custo de cada tipo de chamada à IA.</p> },
-      { target: "ops-runs", title: "Execuções recentes", body: <p>Clique numa execução para reabrir os pareceres dela na Análise.</p> },
+      { before: () => opsTab("summary"), target: "ops-kpis", title: "Operação", body: <p>A página tem quatro abas. O <b>Resumo</b> mostra o que já passou pelo Atest.AI neste ambiente: pareceres, valor potencial divergente, aceite e custo.</p> },
+      { before: () => opsTab("feedback"), target: "ops-feedback", title: "Feedback das pessoas analistas", body: <p>Como as pessoas analistas reagem aos pareceres. Apontamentos contestados são os primeiros candidatos a ajuste na régua ou nos prompts.</p> },
+      { before: () => opsTab("cost"), target: "ops-tasks", title: "Custo e desempenho", body: <p>Custo por dia e por esteira, e a latência, os tokens e o custo de cada tipo de chamada à IA.</p> },
+      { before: () => opsTab("runs"), target: "ops-runs", title: "Execuções", body: <p>Registro técnico de cada rodada. Clique numa execução para reabrir os pareceres dela na Análise.</p> },
       help,
     ];
   }

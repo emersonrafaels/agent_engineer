@@ -3,7 +3,8 @@
 Use depois de mudar config/rubric.toml: os gabaritos guardam notas, score, recomendação e confiança calculados com a
 régua da época em que foram gerados. Este script refaz só essa parte, a partir dos apontamentos esperados:
 
-- inclui ou retira o apontamento de valor divergente relevante, conforme o valor em questão do gabarito;
+- inclui ou retira o apontamento de valor divergente relevante, conforme o valor em questão do gabarito (o preço acima
+  da LPU conta o que passa do preço LPU × BDI da região da agência, como no pipeline);
 - nos chamados com escopo vago, aceita como opcionais a quantidade não verificável e o item sem foto (com o escopo
   vago, o modelo não tem como conferir quantidades nem cobertura das fotos);
 - recalcula grades, score, recommendation e confidence.
@@ -24,15 +25,27 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from atest.config import load_settings  # noqa: E402
-from atest.domain import AmountAtIssue, Extent, Finding, Rubric  # noqa: E402
+from atest.domain import AmountAtIssue, Branch, Extent, Finding, Rubric  # noqa: E402
 from atest.photos import countable_items  # noqa: E402
+from atest.repository import References  # noqa: E402
 from atest.score import Measures, ScoreCalculator  # noqa: E402
 
 # com escopo vago, estes apontamentos são consequência esperada e não contam como erro na avaliação
 VAGUE_SCOPE_OPTIONAL = ["unverifiable_quantity", "item_without_photo"]
 
 
-def amount_at_issue(gt: dict, rubric: Rubric) -> float:
+def bdi_factor(gt: dict, references: References | None) -> float:
+    """BDI da agência do chamado (ticket.json) na esteira do gabarito; 1,0 sem chamado ou sem BDI."""
+    if references is None:
+        return 1.0
+    path = references.cfg.tickets_dir / gt["ticket_id"] / "ticket.json"
+    if not path.is_file():
+        return 1.0
+    branch = Branch.model_validate(json.loads(path.read_text(encoding="utf-8"))["branch"])
+    return references.bdi(branch, gt.get("workstream", "")).factor
+
+
+def amount_at_issue(gt: dict, rubric: Rubric, bdi: float = 1.0) -> float:
     """Valor em questão do gabarito; se não estiver gravado, calcula pelos itens (item inteiro ou só o excedente)."""
     if gt.get("amount_at_issue") is not None:
         return float(gt["amount_at_issue"])
@@ -45,9 +58,8 @@ def amount_at_issue(gt: dict, rubric: Rubric) -> float:
             continue
         excess = 0.0
         if "price_above_reference" in kinds and item.get("reference_price"):
-            excess += max(
-                0.0, (item["unit_value"] - item["reference_price"]) * item["quantity"]
-            )
+            limit = round(item["reference_price"] * bdi, 2)
+            excess += max(0.0, (item["unit_value"] - limit) * item["quantity"])
         if "quantity_above_expected" in kinds and item.get("expected_quantity_max"):
             excess += max(
                 0.0,
@@ -60,15 +72,14 @@ def amount_at_issue(gt: dict, rubric: Rubric) -> float:
 IMAGE = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp")
 
 
-def item_amount(item: dict, kind: str, rubric: Rubric) -> float:
+def item_amount(item: dict, kind: str, rubric: Rubric, bdi: float = 1.0) -> float:
     """Valor em questão de um tipo num item, como o pipeline calcula (item inteiro ou só o excedente)."""
     spec = rubric.finding_types[kind]
     if spec.amount_at_issue == AmountAtIssue.ITEM:
         return float(item["total_value"])
     if kind == "price_above_reference" and item.get("reference_price"):
-        return max(
-            0.0, (item["unit_value"] - item["reference_price"]) * item["quantity"]
-        )
+        limit = round(item["reference_price"] * bdi, 2)
+        return max(0.0, (item["unit_value"] - limit) * item["quantity"])
     if kind == "quantity_above_expected" and item.get("expected_quantity_max"):
         return max(
             0.0, (item["quantity"] - item["expected_quantity_max"]) * item["unit_value"]
@@ -77,7 +88,7 @@ def item_amount(item: dict, kind: str, rubric: Rubric) -> float:
 
 
 def expected_findings(
-    gt: dict, kinds: list[str], scorer: ScoreCalculator, total: float
+    gt: dict, kinds: list[str], scorer: ScoreCalculator, total: float, bdi: float = 1.0
 ) -> tuple[list[Finding], Measures]:
     """Apontamentos esperados um por foto, item ou documento atingido, e as medidas do chamado.
 
@@ -123,7 +134,7 @@ def expected_findings(
             hit = [i for i in items if kind in i.get("findings", [])]
             out += [
                 scorer.finding(
-                    kind, "", f"item {i['n']}", item_amount(i, kind, scorer.rubric)
+                    kind, "", f"item {i['n']}", item_amount(i, kind, scorer.rubric, bdi)
                 )
                 for i in hit
             ] or [scorer.finding(kind, "")]
@@ -149,8 +160,8 @@ def expected_findings(
     return out, measures
 
 
-def rescore(gt: dict, scorer: ScoreCalculator) -> dict:
-    """Gabarito com notas, score, recomendação e confiança refeitos pela régua atual."""
+def rescore(gt: dict, scorer: ScoreCalculator, references: References | None = None) -> dict:
+    """Gabarito com notas, score, recomendação e confiança refeitos pela régua atual (e o BDI da agência)."""
     if gt.get("recommendation") == "checklist_returned" or not gt.get(
         "checklist_ok", True
     ):
@@ -161,9 +172,10 @@ def rescore(gt: dict, scorer: ScoreCalculator) -> dict:
         or gt.get("quoted_value")
         or 0
     )
-    amount = amount_at_issue(gt, scorer.rubric)
+    bdi = bdi_factor(gt, references)
+    amount = amount_at_issue(gt, scorer.rubric, bdi)
     pct = 100 * amount / total if total else 0.0
-    findings, measures = expected_findings(gt, gt.get("findings", []), scorer, total)
+    findings, measures = expected_findings(gt, gt.get("findings", []), scorer, total, bdi)
     kinds, result = scorer.expected(gt.get("findings", []), pct, findings, measures)
     out["findings"] = kinds
     if "vague_scope" in kinds:
@@ -183,10 +195,11 @@ def main() -> None:
     args = ap.parse_args()
     cfg = load_settings()
     scorer = ScoreCalculator(cfg.rubric)
+    references = References(cfg)
     changed = 0
     for path in sorted(cfg.ground_truth_dir.glob("*.json")):
         gt = json.loads(path.read_text(encoding="utf-8"))
-        new = rescore(gt, scorer)
+        new = rescore(gt, scorer, references)
         if new == gt:
             continue
         changed += 1

@@ -262,6 +262,7 @@ class Orchestrator:
                 else None
             ),
             "contract": ctx.contract,
+            "bdi": ctx.bdi,
             "summary": ctx.text.summary,
             "supplier_message": ctx.text.supplier_message,
         }

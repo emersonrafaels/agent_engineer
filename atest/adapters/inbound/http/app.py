@@ -11,6 +11,7 @@ Backtest      GET /api/backtests · GET /api/runs/{id}/backtest (POST /api/runs 
 Pareceres     GET /api/assessments/{id} · GET|POST /api/assessments/{id}/feedback
               GET /api/assessments/{id}/findings/feedback · POST /api/assessments/{id}/findings/{posição}/feedback
 Operação      GET /api/config · GET /api/metrics
+Leitura       GET /api/viewer/export?format=html|aspx|json&runs=&all_versions=&photos= (versão de leitura em um HTML)
 Portal        POST /api/admin/login · GET /api/admin/overview · PUT /api/admin/config/{seção} · usuários, histórico e limpeza de análises (com token)
 """
 
@@ -23,7 +24,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from atest.adapters.inbound.http.deps import ApiDeps, build_deps  # noqa: F401
-from atest.adapters.inbound.http.routes import admin, assessments, contracts, imports, runs, settings, tickets
+from atest.adapters.inbound.http.routes import admin, assessments, contracts, imports, runs, settings, tickets, viewer
 from atest.adapters.inbound.http.run_manager import RunManager  # noqa: F401
 from atest.adapters.inbound.http.schemas import (  # noqa: F401
     PANEL_API,
@@ -87,6 +88,7 @@ def create_app(cfg: Settings) -> FastAPI:
     imports.register(app, d)
     runs.register(app, d)
     assessments.register(app, d)
+    viewer.register(app, d)
 
     if DIST.exists():
         app.mount("/", StaticFiles(directory=DIST, html=True), name="panel")

@@ -19,7 +19,7 @@ import { InfoBox } from "./ui/InfoBox";
 import { InfoTip, Tooltip } from "./ui/Tooltip";
 import { StepTitle } from "./ui/StepTitle";
 import { Fold, FoldBody, FoldsProvider, useFolds } from "./ui/Fold";
-import { actions, highlight, itemMap, QuoteItemsContext, SentenceList, splitLead, type TicketLinks } from "./ui/RichText";
+import { actions, actionsText, DraftNote, highlight, itemMap, QuoteItemsContext, SentenceList, splitLead, type TicketLinks } from "./ui/RichText";
 
 /** Blocos que começam recolhidos (os demais abrem). */
 /** Apontamentos do contrato do fornecedor: ganham o link para o PDF na página da cláusula. */
@@ -89,7 +89,7 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
   const quoteItems = useMemo(() => itemMap(p.items, ticket?.quote?.items), [p.items, ticket?.quote?.items]);
 
   const copy = async () => {
-    await navigator.clipboard.writeText(p.supplier_message);
+    await navigator.clipboard.writeText(actionsText(p.supplier_message));
     setCopied(true);
     setTimeout(() => setCopied(false), 1600);
   };
@@ -415,6 +415,7 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
             Mensagem sugerida ao fornecedor
           </StepTitle>
           <FoldBody>
+          {p.recommendation === "detailed_review" && <DraftNote />}
           {unfounded.size > 0 && (
             <p className="mt-2 rounded-md bg-[#fdf6e4] px-3 py-1.5 text-[13px]">Você marcou apontamentos como não procedentes: retire-os da mensagem antes de enviar.</p>
           )}

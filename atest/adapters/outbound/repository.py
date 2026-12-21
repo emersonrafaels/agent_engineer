@@ -12,15 +12,21 @@ from imaging.pdf_photos import extract_pdf_photos
 from openpyxl import load_workbook
 from pydantic import ValidationError
 
+from atest.adapters.outbound import bdi_reference
 from atest.adapters.outbound.reference_sheet import read_sheet, sheets
 from atest.application.settings import ChecklistRequirement, Settings
 from atest.domain import (
     Attachment,
+    BdiAgency,
+    BdiCheck,
+    BdiRate,
+    Branch,
     LpuItem,
     Quote,
     QuoteItem,
     Rubric,
     Ticket,
+    find_bdi,
 )
 from atest.domain.formatting import pt_validation_error
 from atest.domain.tickets import GroundTruth, LoadedTicket, QuoteError
@@ -336,8 +342,8 @@ def read_ticket_quote(
 
 # ============================================================================ referências
 class References:
-    """Tabela de preços de referência (LPU) por esteira, lida de data/references/lpu/<esteira>.xlsx (ou .csv),
-    mais régua e checklists vindos da configuração (config/*.toml)."""
+    """Tabela de preços de referência (LPU) por esteira, lida de data/references/lpu/<esteira>.xlsx (ou .csv), o BDI
+    por região (data/references/bdi/) com a região de cada agência (data/references/agencias/), mais régua e checklists vindos da configuração (config/*.toml)."""
 
     def __init__(self, cfg: Settings):
         self.cfg = cfg
@@ -364,6 +370,20 @@ class References:
                 for r in rows
             }
         return out
+
+    @cached_property
+    def bdi_table(self) -> tuple[list[BdiAgency], list[BdiRate]]:
+        """Agências (com a região) e fatores de BDI por região e esteira, de data/references/agencias/ e data/references/bdi/ (lidos uma vez).
+
+        Raises:
+            BdiReferenceError: planilha fora do formato.
+        """
+        return bdi_reference.load(self.cfg.agencies_dir, self.cfg.bdi_dir)
+
+    def bdi(self, branch: Branch, workstream: str) -> BdiCheck:
+        """BDI da agência do chamado na esteira: fator sobre o preço LPU (1,0 com o motivo, se não houver)."""
+        agencies, rates = self.bdi_table
+        return find_bdi(branch, workstream, agencies, rates)
 
     @property
     def attachment_categories(self) -> dict[str, str]:

@@ -430,7 +430,7 @@ def validate_catalog(model: Catalog) -> dict[str, Any]:
 # ============================================================================ resumo das mudanças (histórico)
 # Parâmetros numéricos da régua → nome em português (histórico do portal).
 FIELD_PT = {
-    "price_tolerance_pct": "Tolerância de preço (%)",
+    "price_tolerance_pct": "Tolerância sobre o preço contratado (%)",
     "photo_date_tolerance_days": "Tolerância da data da foto (dias)",
     "spreadsheet_value_tolerance": "Tolerância de valor da planilha (R$)",
     "hash_max_distance": "Distância máxima de semelhança das fotos",

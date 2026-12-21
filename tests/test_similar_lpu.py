@@ -39,12 +39,12 @@ def test_non_lpu_item_with_similar_is_flagged_with_the_excess(cfg, ref):
     f = next(f for f in findings if f.kind == "similar_lpu_item")
     assert f.reference == "item 1" and f.caveats
     assert "DRY-001" in f.evidence and "drywall" in f.evidence.lower()
-    assert f.amount_at_issue == 550.0  # (200 − 145) × 10 m²
+    assert f.amount_at_issue == 405.0  # (200 − 145 × 1,10 de BDI Sudeste) × 10 m²
     assert items[0].similar_lpu.code == "DRY-001"
     assert (
         items[0].reference_price is None
     )  # continua Não LPU: a tabela não vira preço de referência
-    assert items[0].amount_at_issue == 550.0
+    assert items[0].amount_at_issue == 405.0
 
 
 def test_similar_within_price_or_other_unit_has_no_amount(cfg, ref):

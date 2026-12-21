@@ -91,16 +91,15 @@
   "findings": [
     "missing_before_photo",
     "price_above_reference",
-    "quantity_above_expected",
-    "relevant_amount_at_issue"
+    "quantity_above_expected"
   ],
   "optional": [],
   "grades": {
     "scope": 100,
-    "quote": 83,
+    "quote": 84,
     "photos": 85
   },
-  "score": 87,
+  "score": 88,
   "recommendation": "approve_with_caveats",
   "confidence": "high"
 }

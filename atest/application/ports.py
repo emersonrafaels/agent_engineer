@@ -129,6 +129,10 @@ class ReferenceProvider(Protocol):
 
     def lpu_text(self, workstream: str) -> str: ...
 
+    def bdi(self, branch: Any, workstream: str) -> Any:
+        """BDI da agência na esteira (`BdiCheck`): o fator que multiplica o preço LPU."""
+        ...
+
 
 class RunStore(Protocol):
     """Onde o lote grava execução, pareceres, erros e validação (o banco do painel)."""

@@ -445,7 +445,7 @@ class AssessmentText(LlmOutput):
         description="2 a 3 frases; comece pela recomendação e pelo motivo principal"
     )
     supplier_message: str = Field(
-        description="Ações ao fornecedor, uma por apontamento; vazio se aprovar sem apontamentos ou análise detalhada"
+        description="Ações ao fornecedor, uma por apontamento; na análise detalhada, rascunho com os apontamentos; vazio se aprovar sem apontamentos"
     )
 
 

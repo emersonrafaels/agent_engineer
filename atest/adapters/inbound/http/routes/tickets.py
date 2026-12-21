@@ -29,10 +29,8 @@ from atest.adapters.outbound.attachments import (
     hashes_with_crops,
 )
 from atest.adapters.outbound.repository import (
-    QuoteError,
     list_tickets,
     load_ticket,
-    read_ticket_quote,
 )
 from atest.adapters.outbound.spreadsheet import spreadsheet_template
 from atest.adapters.outbound.ticket_import import (
@@ -52,14 +50,12 @@ log = logging.getLogger("atest.api")
 
 def register(app: FastAPI, d: ApiDeps) -> None:
     """Registra as rotas do grupo em `app`."""
-    cfg, database, manager, writer, summary, attachment_info, folder_of, ui_allows = (
+    cfg, database, manager, writer, summary, ui_allows = (
         d.cfg,
         d.database,
         d.manager,
         d.writer,
         d.summary,
-        d.attachment_info,
-        d.folder_of,
         d.ui_allows,
     )
 
@@ -70,27 +66,7 @@ def register(app: FastAPI, d: ApiDeps) -> None:
 
     @app.get("/api/tickets/{tid}")
     def ticket(tid: str) -> TicketDetail:
-        folder = folder_of(tid)
-        ch = load_ticket(folder)
-        quote, error = None, None
-        if ch.spreadsheets:
-            try:
-                quote = read_ticket_quote(ch)
-            except QuoteError as e:
-                error = str(e)
-        else:
-            error = "sem planilha de orçamento"
-        dates = {
-            k: (v.isoformat() if v else None)
-            for k, v in ch.data.dates.model_dump().items()
-        }
-        return TicketDetail(
-            **summary(folder).model_dump(),
-            dates=dates,
-            quote=quote,
-            quote_error=error,
-            attachments=[attachment_info(tid, a) for a in ch.attachments],
-        )
+        return d.ticket_detail(tid)
 
     @app.get("/api/tickets/{tid}/history")
     def ticket_history(tid: str) -> list[dict]:

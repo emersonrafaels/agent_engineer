@@ -212,8 +212,8 @@ def test_amount_at_issue_counts_only_excess(cfg, ref):
     )
     assert sorted(x.kind for x in a) == ["duplicate_item", "price_above_reference"]
     assert (
-        sum(i.amount_at_issue for i in items) == 168 + 16
-    )  # duplicado inteiro + R$ 16 acima da LPU no disjuntor
+        sum(i.amount_at_issue for i in items) == 168 + 12.8
+    )  # duplicado inteiro + R$ 12,80 acima de LPU × BDI no disjuntor (R$ 32 × 1,10 da região Sudeste)
 
 
 def test_spreadsheet_mismatch_becomes_finding(cfg, ref):

@@ -218,3 +218,19 @@ def test_quote_checklist_never_requires_after_evidence(cfg):
     assert "service_photo" in [
         r.id for r in stored.requirements("plumbing", "corrective", "execution")
     ]
+
+
+def test_detailed_review_gets_draft_supplier_message():
+    """Na análise detalhada a mensagem sai como rascunho (o painel avisa); sem apontamentos, fica vazia."""
+    result = {
+        "recommendation": "detailed_review",
+        "recommendation_reason": "x",
+        "amount_at_issue": 0,
+        "amount_at_issue_pct": 0,
+        "moment": "quote",
+        "findings": [
+            {"kind": "photo_dated_before", "reference": "f1.jpg", "description": "d", "evidence": "e"}
+        ],
+    }
+    assert AssessmentWriter.from_template(result).supplier_message
+    assert AssessmentWriter.from_template({**result, "findings": []}).supplier_message == ""

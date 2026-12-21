@@ -1,4 +1,4 @@
-import { Camera, ClipboardList, FileText, Ruler, Tag } from "lucide-react";
+import { Camera, ClipboardList, FileText, PencilLine, Ruler, Tag } from "lucide-react";
 import { createContext, useContext, type ReactNode } from "react";
 import type { EvaluatedItem, LpuItem, QuoteItem } from "../../api";
 import { brl, num, LPU, lpuName } from "../../format";
@@ -187,6 +187,22 @@ export function actions(text: string): string[] {
   const parts = text.split(/\s*(?:;|\n+)\s*/).map((s) => s.trim().replace(/^[-•\d.)\s]+/, "").replace(/[.;]+$/, "")).filter(Boolean);
   const list = parts.length > 1 ? parts : sentences(text).map((s) => s.replace(/[.;]+$/, ""));
   return list.map((s) => s.charAt(0).toUpperCase() + s.slice(1));
+}
+
+/** Aviso da mensagem ao fornecedor na análise detalhada: é um rascunho, a decisão ainda é da pessoa analista. */
+export function DraftNote() {
+  return (
+    <p className="mt-2 flex items-start gap-2 rounded-md bg-blueprint-soft px-3 py-1.5 text-[13px]">
+      <PencilLine size={14} className="mt-0.5 shrink-0 text-blueprint" />
+      <span><b>Rascunho.</b> O chamado está em análise detalhada: se você decidir devolver ao fornecedor, esta mensagem já está pronta. Revise antes de enviar.</span>
+    </p>
+  );
+}
+
+/** Mensagem ao fornecedor como texto para colar (e-mail, chat): as mesmas ações da tela, numeradas, uma por linha. */
+export function actionsText(text: string): string {
+  const list = actions(text).map((s) => (/[.!?]$/.test(s) ? s : `${s}.`));
+  return list.length > 1 ? list.map((s, i) => `${i + 1}. ${s}`).join("\n") : list.join("");
 }
 
 const TOPICS = [

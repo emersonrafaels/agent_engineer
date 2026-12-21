@@ -27,6 +27,11 @@ def register(app: FastAPI, d: ApiDeps) -> None:
     database = d.database
 
     # ------------------------------------------------------------------ pareceres e feedback
+    @app.get("/api/feedbacks")
+    def feedback_history(limit: int = 500) -> dict:
+        """Histórico de feedbacks (decisões e apontamentos) de todos os pareceres, do mais novo ao mais antigo."""
+        return database.feedback_history(max(1, min(limit, 2000)))
+
     @app.get("/api/assessments/{pid}")
     def assessment(pid: int) -> Assessment:
         p = database.assessment(pid)

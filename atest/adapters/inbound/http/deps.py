@@ -15,16 +15,19 @@ from atest.adapters.inbound.http.schemas import (
     Expected,
     LastAssessment,
     ModelOption,
+    TicketDetail,
     TicketSummary,
     flagged_related,
     provider_choices,
 )
 from atest.adapters.outbound.admin_store import SECTIONS, AdminStore, catalog_usage
 from atest.adapters.outbound.repository import (
+    QuoteError,
     References,
     list_tickets,
     load_ground_truth,
     load_ticket,
+    read_ticket_quote,
 )
 from atest.adapters.outbound.sqlite_store import (
     Database,
@@ -58,6 +61,7 @@ class ApiDeps:
     summary: Any
     attachment_info: Any
     folder_of: Any
+    ticket_detail: Any
     model_options: Any
     portal_open: Any
     ui_allows: Any
@@ -166,6 +170,30 @@ def build_deps(cfg: Settings) -> ApiDeps:
         ):
             raise HTTPException(404, "chamado não encontrado")
         return folder
+
+    def ticket_detail(tid: str) -> TicketDetail:
+        """Chamado completo (aba Entrada): dados, datas, orçamento lido da planilha e anexos."""
+        folder = folder_of(tid)
+        ch = load_ticket(folder)
+        quote, error = None, None
+        if ch.spreadsheets:
+            try:
+                quote = read_ticket_quote(ch)
+            except QuoteError as e:
+                error = str(e)
+        else:
+            error = "sem planilha de orçamento"
+        dates = {
+            k: (v.isoformat() if v else None)
+            for k, v in ch.data.dates.model_dump().items()
+        }
+        return TicketDetail(
+            **summary(folder).model_dump(),
+            dates=dates,
+            quote=quote,
+            quote_error=error,
+            attachments=[attachment_info(tid, a) for a in ch.attachments],
+        )
 
     def model_options() -> list[ModelOption]:
         """Modelos da tabela de preços + os já configurados, sem repetir, com o provedor explícito."""
@@ -313,6 +341,7 @@ def build_deps(cfg: Settings) -> ApiDeps:
         summary=summary,
         attachment_info=attachment_info,
         folder_of=folder_of,
+        ticket_detail=ticket_detail,
         model_options=model_options,
         portal_open=portal_open,
         ui_allows=ui_allows,

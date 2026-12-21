@@ -606,6 +606,27 @@ class Database:
         )
         return [FindingFeedback.model_validate(r) for r in rows]
 
+    def feedback_history(self, limit: int = 500) -> dict[str, list[dict[str, Any]]]:
+        """Histórico de feedbacks de todos os pareceres, do mais novo ao mais antigo, para a aba Operação.
+
+        Returns:
+            `decisions`: decisões no fim do parecer; `findings`: acertou/errou de cada apontamento. Cada linha traz o
+            `run_id` do parecer, para o painel abrir o chamado na execução certa.
+        """
+        decisions = self._rows(
+            """SELECT f.*, a.run_id FROM feedbacks f LEFT JOIN assessments a ON a.id = f.assessment_id
+               ORDER BY f.id DESC LIMIT ?""",
+            (limit,),
+        )
+        for r in decisions:
+            r["unfounded_findings"] = json.loads(r["unfounded_findings"] or "[]")
+        findings = self._rows(
+            """SELECT f.*, a.run_id FROM finding_feedbacks f LEFT JOIN assessments a ON a.id = f.assessment_id
+               ORDER BY f.id DESC LIMIT ?""",
+            (limit,),
+        )
+        return {"decisions": decisions, "findings": findings}
+
     # ------------------------------------------------------------------ métricas (observabilidade + calibração)
     def metrics(self) -> dict[str, Any]:
         """Números da aba Operação: volume, custo, tempo, uso por tarefa e concordância do feedback."""

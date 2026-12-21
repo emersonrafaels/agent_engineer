@@ -356,7 +356,7 @@ export function ScoreRubricEditor({ data, base, onChange }: Props) {
         <p className="mb-3 text-[13px] text-muted">Limites das checagens feitas por regra (sem o modelo).</p>
         <div className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
           {([
-            ["price_tolerance_pct", "Tolerância de preço sobre a referência (LPU)", "%", "Acima de referência + tolerância vira “Preço acima da referência”."],
+            ["price_tolerance_pct", "Tolerância sobre o preço contratado", "%", "Acima do preço do contrato + tolerância vira “Preço acima do preço contratado”. A LPU não usa tolerância: o limite é o preço LPU × BDI da região (data/references/bdi)."],
             ["market_price_tolerance_pct", "Tolerância sobre o preço de mercado", "%", "Preço até N% acima de um anúncio ou cotação anexada não é apontado: cobre a margem do fornecedor sobre o varejo."],
             ["max_amount_at_issue_for_approve_pct", "Valor em questão que impede aprovar direto", "%", "Acima desta fração do orçamento em questão, uma nota que aprovaria vira “Aprovar com ressalvas” (0 desliga)."],
             ["max_amount_at_issue_for_caveats_pct", "Valor em questão que devolve ao fornecedor", "%", "A partir desta fração do orçamento em questão, o chamado volta ao fornecedor qualquer que seja a nota (0 desliga)."],

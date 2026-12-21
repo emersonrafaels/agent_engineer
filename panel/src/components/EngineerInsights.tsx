@@ -323,14 +323,16 @@ function PriceCard({ p, v, s, goTo }: { p: Assessment; v: ReturnType<typeof pric
     })),
     ...v.lpu.map((i) => ({
       key: `l${i.n}`, item: i, bad: v.has("price_above_reference", i.n),
-      text: `${brl(i.unit_value)} × LPU ${brl(i.reference_price!)} (${pct(i.unit_value, i.reference_price!)})`,
+      text: `${brl(i.unit_value)} × LPU${i.bdi && i.bdi !== 1 ? " com BDI" : ""} ${brl(i.reference_price!)} (${pct(i.unit_value, i.reference_price!)})`,
+      sub: i.bdi && i.bdi !== 1 && i.lpu_price ? <>LPU {brl(i.lpu_price)} × BDI {p.bdi?.region ? `${p.bdi.region} ` : ""}{i.bdi.toFixed(2).replace(".", ",")}</> : undefined,
     })),
     ...v.similar.map((i) => {
       const sim = i.similar_lpu!;
       const sameUnit = sim.unit.trim().toLowerCase() === i.unit.trim().toLowerCase();
+      const simPrice = i.bdi && i.bdi !== 1 ? Math.round(sim.reference_price * i.bdi * 100) / 100 : sim.reference_price;
       return {
         key: `s${i.n}`, item: i, bad: v.has("similar_lpu_item", i.n),
-        text: `${brl(i.unit_value)} × similar ${brl(sim.reference_price)}${sameUnit ? ` (${pct(i.unit_value, sim.reference_price)})` : ""}`,
+        text: `${brl(i.unit_value)} × similar${simPrice !== sim.reference_price ? " com BDI" : ""} ${brl(simPrice)}${sameUnit ? ` (${pct(i.unit_value, simPrice)})` : ""}`,
         sub: <>Não LPU · a LPU tem item similar: <LpuRef code={sim.code} fallback={sim} />{!sameUnit && ` (por ${sim.unit}, não dá para comparar direto)`}</>,
       };
     }),

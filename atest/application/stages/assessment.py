@@ -140,12 +140,14 @@ class AssessmentWriter:
             )
         if obs := result.get("observations"):
             parts.append(f"Atenção: {obs[0]}")
-        # Mensagem ao fornecedor: só quando a recomendação pede ajuste, com uma ação por tipo de apontamento (sem repetir).
+        # Mensagem ao fornecedor: quando a recomendação pede ajuste, com uma ação por tipo de apontamento (sem repetir).
+        # Na análise detalhada ela sai como rascunho: o painel avisa que a decisão ainda é da pessoa analista.
         message = ""
         needs_action = rec in (
             Recommendation.RETURN_TO_SUPPLIER,
             Recommendation.RETURN_LOCKED,
             Recommendation.APPROVE_WITH_CAVEATS,
+            Recommendation.DETAILED_REVIEW,
         )
         if needs_action and findings:
             table = supplier_actions(result.get("moment"))

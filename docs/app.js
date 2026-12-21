@@ -125,7 +125,7 @@ const FINDINGS = {
   price_above_reference: {
     v: "quote", area: "quote", sev: "medium", phase: 1, extent: "value", amount: "excedente", who: "mix",
     label: "Preço acima da referência",
-    how: "O modelo só indica o código equivalente na LPU; a regra compara: acima de referência + 10% vira apontamento.",
+    how: "O modelo só indica o código equivalente na LPU; a regra compara com o preço LPU × BDI da região da agência (data/references/bdi): até ele, OK; acima, apontamento sobre o excedente.",
   },
   price_above_market: {
     v: "quote", area: "docs", sev: "medium", phase: 1, extent: "value", amount: "excedente", who: "mix",

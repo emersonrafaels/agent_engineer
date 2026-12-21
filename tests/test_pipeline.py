@@ -361,6 +361,16 @@ def test_api_run_feedback_upload_and_metrics(cfg):
         (0, "wrong", "foto do antes não é exigida"),
         (0, "correct", ""),
     ]
+    # histórico da aba Operação: decisões e apontamentos de todos os pareceres, do mais novo ao mais antigo,
+    # com a execução de cada parecer (para o painel abrir o chamado nela)
+    hist = c2.get("/api/feedbacks").json()
+    assert [(d["action"], d["unfounded_findings"], d["run_id"]) for d in hist["decisions"]] == [
+        ("adjust", ["missing_before_photo"], e["id"])
+    ]
+    assert [(f["verdict"], f["run_id"]) for f in hist["findings"]] == [
+        ("correct", e["id"]),
+        ("wrong", e["id"]),
+    ]
     assert (
         c2.post(
             f"/api/assessments/{pid}/findings/{len(findings)}/feedback",

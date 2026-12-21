@@ -10,6 +10,9 @@ const CLASS = {
   to_justify: { label: "Sem justificativa", cls: "bg-[#f8eedb] text-warn" },
 } as const;
 
+/** Fator BDI como na tela: 1,25 */
+const bdiText = (f: number) => f.toFixed(2).replace(".", ",");
+
 export function QuoteTab({ p, highlight = [] }: { p: Assessment; highlight?: number[] }) {
   useScrollToHighlight(highlight.map((n) => `quote-item-${n}`));
   const items = useMemo(() => itemMap(p.items), [p.items]);
@@ -36,7 +39,9 @@ export function QuoteTab({ p, highlight = [] }: { p: Assessment; highlight?: num
           <tbody>
             {p.items.map((i) => {
               const c = CLASS[i.classification];
-              const above = i.reference_price !== null && i.unit_value > i.reference_price * 1.1;
+              // NOK de preço: acima do preço LPU × BDI (ou do preço contratado), como a régua apontou
+              const above = i.findings.some((f) => f.kind === "price_above_reference" || f.kind === "price_above_contract");
+              const bdi = i.bdi && i.bdi !== 1 ? i.bdi : null;
               return (
                 <tr key={i.n} id={`quote-item-${i.n}`} className={`border-t border-line/70 align-top ${highlight.includes(i.n) ? "destaque" : i.findings.length ? "bg-[#fffaf3]" : ""}`}>
                   <td className="px-3 py-2.5 tabular-nums">{i.n}</td>
@@ -55,7 +60,11 @@ export function QuoteTab({ p, highlight = [] }: { p: Assessment; highlight?: num
                   </td>
                   <td className={`px-3 py-2.5 text-right tabular-nums ${above ? "font-semibold text-bad" : ""}`}>{brl(i.unit_value)}</td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-muted">
-                    {i.reference_price ? brl(i.reference_price) : i.similar_lpu ? <span>{brl(i.similar_lpu.reference_price)}<div className="text-[11px]">similar <LpuRef code={i.similar_lpu.code} label={i.similar_lpu.code} fallback={i.similar_lpu} /></div></span> : "—"}
+                    {i.reference_price ? (
+                      <span>{brl(i.reference_price)}{bdi && i.lpu_price ? <div className="whitespace-nowrap text-[11px]">LPU {brl(i.lpu_price)} × BDI {bdiText(bdi)}</div> : null}</span>
+                    ) : i.similar_lpu ? (
+                      <span>{brl(bdi ? Math.round(i.similar_lpu.reference_price * bdi * 100) / 100 : i.similar_lpu.reference_price)}<div className="text-[11px]">similar <LpuRef code={i.similar_lpu.code} label={i.similar_lpu.code} fallback={i.similar_lpu} />{bdi ? ` × BDI ${bdiText(bdi)}` : ""}</div></span>
+                    ) : "—"}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums">{brl(i.total_value)}</td>
                   <td className={`px-3 py-2.5 text-right tabular-nums ${i.amount_at_issue ? "font-semibold text-bad" : "text-muted"}`}>
@@ -73,6 +82,13 @@ export function QuoteTab({ p, highlight = [] }: { p: Assessment; highlight?: num
         <span>Total orçado <b className="tabular-nums">{brl(p.items.reduce((s, i) => s + i.total_value, 0))}</b></span>
         <span>Valor potencial divergente <b className="tabular-nums text-bad">{brl(p.amount_at_issue)}</b> ({p.amount_at_issue_pct.toFixed(0)}%)</span>
         <span className="text-muted">Item fora do escopo, sem justificativa ou duplicado conta inteiro; preço e quantidade acima contam só o excedente.</span>
+        {p.bdi && (
+          <span className="text-muted">
+            {p.bdi.found
+              ? <>Referência = preço LPU × BDI {p.bdi.region} ({p.bdi.workstream}) {bdiText(p.bdi.factor)}: acima disso, NOK.</>
+              : p.bdi.note}
+          </span>
+        )}
       </div>
     </div>
     </QuoteItemsContext.Provider>

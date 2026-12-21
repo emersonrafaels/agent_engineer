@@ -14,6 +14,9 @@ Estilo Lambda (um chamado por evento, parecer em JSON; ver atest/handler.py):
 - AWS Lambda: handler "main.lambda_handler"
 - Local:      python main.py --ticket 00534519      (chamado da pasta de dados)
               python main.py --event evento.json    (evento completo; "-" lê da entrada padrão)
+
+Versão de leitura (um HTML/ASPX com o histórico de pareceres, para compartilhar; ver viewer/README.md):
+              python main.py --export-viewer [PASTA] [--runs ID,ID] [--all-versions] [--no-photos]
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 from typing import Any
 
 from atest.adapters.inbound.lambda_handler import TicketHandler
@@ -247,6 +251,18 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         metavar="ARQUIVO",
         help="analisa o chamado de um evento no formato da Lambda ('-' lê da entrada padrão)",
     )
+    group.add_argument(
+        "--export-viewer",
+        nargs="?",
+        const="",
+        metavar="PASTA",
+        help="gera a versão de leitura (.html, .aspx e .json) com o último parecer de cada chamado (padrão: output/viewer)",
+    )
+    parser.add_argument("--runs", metavar="ID,ID", help="com --export-viewer: só os pareceres destas execuções")
+    parser.add_argument(
+        "--all-versions", action="store_true", help="com --export-viewer: todos os pareceres de cada chamado, não só o último"
+    )
+    parser.add_argument("--no-photos", action="store_true", help="com --export-viewer: sem as fotos (arquivo bem menor)")
     parser.add_argument(
         "--port",
         type=_port,
@@ -254,8 +270,10 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="porta HTTP do painel (sobrescreve [panel.port])",
     )
     args = parser.parse_args(argv)
-    if args.port is not None and (args.ticket or args.event):
-        parser.error("--port vale só para o painel, não com --ticket/--event")
+    if args.port is not None and (args.ticket or args.event or args.export_viewer is not None):
+        parser.error("--port vale só para o painel, não com --ticket/--event/--export-viewer")
+    if args.export_viewer is None and (args.runs or args.all_versions or args.no_photos):
+        parser.error("--runs, --all-versions e --no-photos valem só com --export-viewer")
     return args
 
 
@@ -287,6 +305,27 @@ def _run_event(args: argparse.Namespace) -> int:
     return 0 if response.get("ok") else 1
 
 
+def _export_viewer(args: argparse.Namespace) -> int:
+    """Grava a versão de leitura (.html, .aspx e .json) e imprime o que foi exportado."""
+    # import tardio: a Lambda não precisa do FastAPI que a montagem dos dados usa
+    from atest.adapters.inbound.viewer_export import export_files
+
+    cfg = load_settings()  # pura, como no painel: as dependências da API aplicam os ajustes do portal
+    configure_logging(cfg)
+    out_dir = Path(args.export_viewer) if args.export_viewer else cfg.output_dir / "viewer"
+    runs = [r.strip() for r in (args.runs or "").split(",") if r.strip()] or None
+    files, info = export_files(cfg, out_dir, runs=runs, all_versions=args.all_versions, photos=not args.no_photos)
+    if not info["tickets"]:
+        print("Nenhum parecer encontrado para exportar (confira --runs).", file=sys.stderr)
+    print(
+        f"Versão de leitura: {info['tickets']} chamados, {info['assessments']} pareceres, {info['photos']} fotos, "
+        f"{info['runs']} execuções, {info['html_mb']} MB"
+    )
+    for f in files:
+        print(f"  {f}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> None:
     """Ponto de entrada: carrega a configuração (TOML + ajustes salvos no portal) e executa a ação configurada.
 
@@ -301,6 +340,8 @@ def main(argv: list[str] | None = None) -> None:
     args = _parse_args(argv)
     if args.ticket or args.event:
         raise SystemExit(_run_event(args))
+    if args.export_viewer is not None:
+        raise SystemExit(_export_viewer(args))
     # Lê os TOML de config/ do ambiente em ATEST_ENV (padrão "development") e valida.
     cfg = load_settings()
     # --port troca só a porta do painel; o resto continua vindo dos TOML.

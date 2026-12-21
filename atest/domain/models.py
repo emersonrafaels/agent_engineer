@@ -591,6 +591,69 @@ class LpuItem(DomainModel):
     reference_price: float = Field(gt=0)
 
 
+# ============================================================================ BDI
+def _region_key(region: str) -> str:
+    """Região normalizada para comparação: sem acento, caixa nem espaços extras ("Nordeste " = "nordeste")."""
+    plain = unicodedata.normalize("NFKD", region).encode("ascii", "ignore").decode()
+    return " ".join(plain.casefold().split())
+
+
+class BdiRate(DomainModel):
+    """Linha da tabela de BDI: o fator que multiplica o preço LPU numa região (e esteira).
+
+    Ex.: Nordeste × SETA = 1,25 → o item de R$ 10,00 na LPU vale até R$ 12,50 nas agências do Nordeste.
+    """
+
+    region: str = Field(min_length=1)
+    workstream: str = Field("", description="SETA ou SISR; vazia = vale para as duas esteiras")
+    factor: float = Field(gt=0, description="multiplicador sobre o preço LPU (1,25 = LPU + 25%)")
+
+
+class BdiAgency(DomainModel):
+    """Linha da tabela de agências do BDI: a região de cada agência."""
+
+    branch: Branch
+    region: str = Field(min_length=1)
+
+
+class BdiCheck(DomainModel):
+    """BDI aplicado aos preços LPU do chamado (ou o motivo de não haver), gravado no parecer."""
+
+    found: bool = False
+    factor: float = Field(1.0, gt=0)
+    region: str = ""
+    workstream: str = ""
+    note: str = Field("", description="por que o BDI não foi aplicado (agência ou região fora da tabela)")
+
+
+def find_bdi(
+    branch: Branch, workstream: str, agencies: list[BdiAgency], rates: list[BdiRate]
+) -> BdiCheck:
+    """BDI do chamado: a região da agência (tabela de agências) e o fator da região na esteira (tabela de BDI).
+
+    A linha da esteira tem prioridade sobre a linha sem esteira (que vale para as duas). Agência sem região ou região
+    sem fator: BDI 1,00 (vale o preço LPU puro), com o motivo em `note`.
+    """
+    agency = next((a for a in agencies if a.branch.same_as(branch)), None)
+    if agency is None:
+        return BdiCheck(
+            workstream=workstream,
+            note=f"Agência {branch.label} sem região na tabela de BDI: preços comparados com a LPU sem BDI",
+        )
+    key, ws = _region_key(agency.region), workstream.upper()
+    same = [r for r in rates if _region_key(r.region) == key]
+    rate = next((r for r in same if r.workstream.upper() == ws), None) or next(
+        (r for r in same if not r.workstream), None
+    )
+    if rate is None:
+        return BdiCheck(
+            region=agency.region,
+            workstream=workstream,
+            note=f"Região {agency.region} sem BDI para a esteira {workstream}: preços comparados com a LPU sem BDI",
+        )
+    return BdiCheck(found=True, factor=rate.factor, region=agency.region, workstream=workstream)
+
+
 class AmountAtIssue(StrEnum):
     """Como um tipo de apontamento entra no valor em questão."""
 
@@ -902,7 +965,10 @@ class EvaluatedItem(QuoteItem):
     classification: ItemClassification
     reason: str
     lpu_code: str
+    # preço de referência na agência: preço LPU × BDI da região (sem BDI, o próprio preço LPU)
     reference_price: float | None = None
+    lpu_price: float | None = Field(None, description="preço LPU puro, antes do BDI; None em pareceres antigos")
+    bdi: float | None = Field(None, description="fator BDI aplicado ao preço LPU (1,0 = sem BDI); None em pareceres antigos")
     # item Não LPU: o item da LPU que cumpre a mesma função (ex.: parede removível → parede de drywall)
     similar_lpu: LpuItem | None = None
     expected_quantity_max: float | None = None
@@ -1147,6 +1213,10 @@ class Assessment(DomainModel):
     contract: ContractCheck | None = Field(
         None,
         description="contrato do fornecedor para a categoria, conferido com os itens; None em pareceres antigos",
+    )
+    bdi: BdiCheck | None = Field(
+        None,
+        description="BDI da região da agência aplicado aos preços LPU; None em pareceres antigos",
     )
 
     summary: str = ""

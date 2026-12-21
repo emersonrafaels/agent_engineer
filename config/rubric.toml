@@ -28,7 +28,7 @@ bands = [
 # quantos "redutores de confiança" levam a confiança média/baixa (baixa → análise detalhada)
 confidence = { medium_with_n_reducers = 1, low_with_n_reducers = 2 }
 
-price_tolerance_pct = 10     # acima da referência + tolerância vira apontamento
+price_tolerance_pct = 10     # preço contratado: acima do contrato + tolerância vira apontamento (a LPU usa o BDI da região, data/references/bdi/)
 # Semelhança das fotos: phash + dhash (0 = idênticas, 128 = máximo), comparando também com recortes da foto antiga.
 # Calibração (conjuntos de demonstração + validação, 248 fotos): cópias reenviadas ficaram em 0–11 e fotos distintas
 # a partir de 18. O limite fica no meio do vão. Recalibre com fotos reais (generator/ e output/ ajudam a medir).
