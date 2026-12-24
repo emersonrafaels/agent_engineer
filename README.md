@@ -76,6 +76,8 @@ Hexagonal (portas e adaptadores), com as capacidades genéricas em pacotes reuti
 | Composition root | `atest/bootstrap.py` | `ComponentFactory` e os adaptadores padrão das portas | tudo |
 | Libs | `libs/obslog`, `libs/llm_gateway`, `libs/imaging` | log estruturado; provedores de LLM com cache, contingência e lote; fotos | nunca `atest` |
 
+Como as etapas (os agentes) trocam informação entre si pelo contexto compartilhado: [`docs/agentes-pipeline.md`](docs/agentes-pipeline.md).
+
 O caminho de um chamado, com cada travessia de porta:
 
 ```mermaid
