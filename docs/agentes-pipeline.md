@@ -145,3 +145,64 @@ O cliente de LLM é um só para todos os chamados; a sessão (`LlmSession`) é u
    `config/prompts.toml`.
 4. Coloque a etapa na posição certa em `Orchestrator.default_stages` (ela só enxerga o que as anteriores gravaram),
    ou passe outra lista em `stages=` ao criar o `Orchestrator`.
+
+## Referências técnicas
+
+As técnicas e frameworks que sustentam a comunicação entre os agentes, onde cada um aparece no código e onde ler mais.
+
+### Padrões de arquitetura
+
+| Técnica | Onde está no código | Referência |
+|---|---|---|
+| **Blackboard** (quadro compartilhado): os agentes não se chamam, leem e escrevem num estado comum | `AnalysisContext` em [`analysis.py`](../atest/application/analysis.py) | B. Hayes-Roth, *A blackboard architecture for control*, Artificial Intelligence 26(3), 1985; F. Buschmann et al., *Pattern-Oriented Software Architecture, Vol. 1: A System of Patterns*, Wiley, 1996 (capítulo "Blackboard") |
+| **Pipes and Filters** / pipeline sequencial de etapas | `Orchestrator.analyze` percorre `self.stages` em ordem | Buschmann et al., *POSA Vol. 1*, 1996 (capítulo "Pipes and Filters") |
+| **Strategy / Template Method**: cada etapa é uma subclasse intercambiável de `AnalysisStage` | [`stages/`](../atest/application/stages/), `Orchestrator(stages=...)` | E. Gamma, R. Helm, R. Johnson, J. Vlissides, *Design Patterns*, Addison-Wesley, 1994 |
+| **Arquitetura hexagonal** (portas e adaptadores): etapas falam com chamados, anexos, contratos e índice de fotos só por portas | [`ports.py`](../atest/application/ports.py), [`adapters/`](../atest/adapters/) | A. Cockburn, *Hexagonal Architecture* — <https://alistair.cockburn.us/hexagonal-architecture/> |
+| **Composition root**: um só lugar monta etapas, portas e cliente de LLM | [`bootstrap.py`](../atest/bootstrap.py) | M. Seemann, *Composition Root* — <https://blog.ploeh.dk/2011/07/28/CompositionRoot/> |
+
+### Agentes com LLM
+
+| Técnica | Onde está no código | Referência |
+|---|---|---|
+| **Workflow com encadeamento de prompts** (*prompt chaining*): caminho fixo definido no código, cada chamada recebe a saída das anteriores em texto, em vez de um agente autônomo que escolhe os próximos passos | `Orchestrator.default_stages`, blocos `LEITURA DO ESCOPO:` etc. | Anthropic, *Building effective agents* (2024) — <https://www.anthropic.com/research/building-effective-agents> |
+| **Saída estruturada** com JSON Schema gerado do modelo Pydantic | `LlmSession.ask(..., Schema)`; Anthropic `messages.parse(output_format=...)`, OpenAI/IARA `response_format` estrito, Gemini `response_schema` em [`libs/llm_gateway/providers/`](../libs/llm_gateway/src/llm_gateway/providers/) | Anthropic Structured outputs — <https://docs.claude.com/en/docs/build-with-claude/structured-outputs>; OpenAI Structured Outputs — <https://platform.openai.com/docs/guides/structured-outputs>; Gemini Structured output — <https://ai.google.dev/gemini-api/docs/structured-output> |
+| **Extração pelo LLM + decisão por regra** (o modelo lê e classifica, a régua determinística decide) | apontamentos via `scorer.finding`, `ScoringStage`, `ScoreCalculator` em [`domain/score.py`](../atest/domain/score.py) | Anthropic, *Building effective agents* (uso de workflows previsíveis com verificação por código) |
+| **Visão e leitura de PDF pelo modelo** (fotos, OCR de documentos) | etapas `photos` e `documents`; `ImagePart` / `DocumentPart` em [`contract.py`](../libs/llm_gateway/src/llm_gateway/contract.py) | Anthropic Vision — <https://docs.claude.com/en/docs/build-with-claude/vision>; PDF support — <https://docs.claude.com/en/docs/build-with-claude/pdf-support> |
+| **Prompt de sistema em camadas** (preâmbulo comum de engenheiro + prompt da tarefa) | `LlmSession.system`, [`config/prompts.toml`](../config/prompts.toml) | Anthropic, Giving Claude a role with a system prompt — <https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/system-prompts> |
+| **Modelo por papel** (principal × rápido) com sobrescrita por tarefa e **modelo de contingência** (*fallback*) | `LlmSession.model_for_task`, `[models]` / `[models.tasks]`, `GatewayClient` em [`client.py`](../libs/llm_gateway/src/llm_gateway/client.py) | Anthropic, Choosing a model — <https://docs.claude.com/en/docs/about-claude/models/choosing-a-model> |
+| **Prompt caching** do provedor (`cache_control: ephemeral` no prefixo fixo) | [`providers/anthropic.py`](../libs/llm_gateway/src/llm_gateway/providers/anthropic.py) | Anthropic Prompt caching — <https://docs.claude.com/en/docs/build-with-claude/prompt-caching> |
+| **Message Batches API**: todas as chamadas de uma rodada da onda viram um lote | `BatchRunner._analyze_wave`, `messages.batches` em [`providers/anthropic.py`](../libs/llm_gateway/src/llm_gateway/providers/anthropic.py) | Anthropic Batch processing — <https://docs.claude.com/en/docs/build-with-claude/batch-processing> |
+| **Cache local de respostas** (hash de modelo + prompt + conteúdo + schema) para reexecução sem custo | `DiskCache` em [`client.py`](../libs/llm_gateway/src/llm_gateway/client.py) | — (técnica de memoização; chave por hash de conteúdo) |
+| **Rate limit**: fila por modelo, pausa compartilhada em HTTP 429 e respeito ao `retry-after` | [`ratelimit.py`](../libs/llm_gateway/src/llm_gateway/ratelimit.py) | Anthropic Rate limits — <https://docs.claude.com/en/api/rate-limits> |
+| **Tempo limite por chamada** (*deadline*) sem contar a espera por cota | `run_with_deadline` em [`deadline.py`](../libs/llm_gateway/src/llm_gateway/deadline.py) | Python `threading` — <https://docs.python.org/3/library/threading.html> |
+
+### Integridade de evidências
+
+| Técnica | Onde está no código | Referência |
+|---|---|---|
+| **Hash perceptual** pHash (DCT) e dHash (gradiente), com recortes de borda, comparados por **distância de Hamming** | [`libs/imaging/hashes.py`](../libs/imaging/src/imaging/hashes.py), `PhotoIndexPort` | N. Krawetz, *Looks Like It* (pHash) — <https://www.hackerfactor.com/blog/index.php?/archives/432-Looks-Like-It.html>; *Kind of Like That* (dHash) — <https://www.hackerfactor.com/blog/index.php?/archives/529-Kind-of-Like-That.html>; biblioteca ImageHash — <https://github.com/JohannesBuchner/imagehash>; R. W. Hamming, *Error detecting and error correcting codes*, Bell System Technical Journal 29(2), 1950 |
+| **Data EXIF** (`DateTimeOriginal`) e orientação da foto | [`libs/imaging/photo.py`](../libs/imaging/src/imaging/photo.py) | CIPA DC-008 (Exif 2.3) — <https://www.cipa.jp/std/documents/e/DC-008-2012_E.pdf>; Pillow ExifTags — <https://pillow.readthedocs.io/en/stable/reference/ExifTags.html> |
+| **Comparação "no ponto do tempo"** no backtest (sem *look-ahead*: o chamado só enxerga os anteriores e a situação na data de abertura) | `AnalysisScope(point_in_time=True)`, ondas cronológicas do `BatchRunner` | M. López de Prado, *Advances in Financial Machine Learning*, Wiley, 2018 (cap. 11–12, armadilhas de backtest) |
+
+### Execução e observabilidade
+
+| Técnica | Onde está no código | Referência |
+|---|---|---|
+| **Paralelismo por chamado** com threads, em ondas | `BatchRunner._analyze_all` / `_analyze_wave` | Python `concurrent.futures` — <https://docs.python.org/3/library/concurrent.futures.html> |
+| **Log estruturado em JSON** com contexto propagado (id da execução e do chamado em todo evento) | `context(run=..., ticket=...)` e `event(...)` em [`libs/obslog/`](../libs/obslog/src/obslog/) | Python `contextvars` — <https://docs.python.org/3/library/contextvars.html>; `logging` — <https://docs.python.org/3/library/logging.html> |
+| **Rastro de cada chamada ao LLM** (tarefa, modelo, tokens, custo, hashes de prompt e schema) no parecer | `LlmSession.calls`, `LlmCall`, `Assessment.llm_calls` | — |
+
+### Frameworks e bibliotecas
+
+| Biblioteca | Para quê | Documentação |
+|---|---|---|
+| Pydantic v2 | modelos de domínio, schemas das respostas do LLM e validação | <https://docs.pydantic.dev/latest/> (JSON Schema: <https://docs.pydantic.dev/latest/concepts/json_schema/>) |
+| Anthropic Python SDK | provedor Claude (Messages, Batches, saída estruturada) | <https://github.com/anthropics/anthropic-sdk-python> |
+| OpenAI Python SDK | provedor opcional `openai:` | <https://github.com/openai/openai-python> |
+| Google Gen AI SDK | provedor opcional `google:` | <https://googleapis.github.io/python-genai/> |
+| Dynaconf | configuração em TOML por ambiente (`config/`) | <https://www.dynaconf.com/> |
+| FastAPI + Uvicorn | API do painel (adaptador de entrada) | <https://fastapi.tiangolo.com/>, <https://www.uvicorn.org/> |
+| openpyxl | leitura por regra da planilha do orçamento | <https://openpyxl.readthedocs.io/> |
+| Pillow, ImageHash, NumPy | fotos, EXIF e hashes perceptuais | <https://pillow.readthedocs.io/>, <https://github.com/JohannesBuchner/imagehash>, <https://numpy.org/doc/> |
+| pypdf | fotos e texto de dentro dos PDFs | <https://pypdf.readthedocs.io/> |
+| LangGraph (opcional) | só no exemplo do fluxo em volta da análise (pausa para decisão humana, estado durável, ciclo de reenvio); a análise em si **não** usa LangGraph | [`examples/copilot_flow_langgraph.py`](../examples/copilot_flow_langgraph.py); <https://langchain-ai.github.io/langgraph/concepts/human_in_the_loop/> |
