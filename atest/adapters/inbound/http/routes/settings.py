@@ -37,31 +37,32 @@ def register(app: FastAPI, d: ApiDeps) -> None:
     # ------------------------------------------------------------------ configuração e métricas
     @app.get("/api/config")
     def config() -> AppSettings:
+        eff = manager.cfg_base  # os TOML com os ajustes do portal por cima
         return AppSettings(
             environment=cfg.environment,
             version=cfg.version,
             import_local_paths=cfg.panel.import_local_paths,
-            api_available=any(c.available for c in provider_choices(cfg)),
-            main_model=cfg.models.main,
-            fast_model=cfg.models.fast,
-            phase=cfg.pipeline.phase,
-            batch_mode=cfg.batch.kind.value,
-            rubric_version=manager.cfg_base.rubric.version,
+            api_available=any(c.available for c in provider_choices(eff)),
+            main_model=eff.models.main,
+            fast_model=eff.models.fast,
+            phase=eff.pipeline.phase,
+            batch_mode=eff.batch.kind.value,
+            rubric_version=eff.rubric.version,
             prompts_version=cfg.prompts.version,
-            usd_brl_rate=cfg.costs.usd_brl_rate,
-            categories=catalog_options(manager.cfg_base.catalog, "categories"),
-            symptoms=catalog_options(manager.cfg_base.catalog, "symptoms"),
-            locations=catalog_options(manager.cfg_base.catalog, "locations"),
+            usd_brl_rate=eff.costs.usd_brl_rate,
+            categories=catalog_options(eff.catalog, "categories"),
+            symptoms=catalog_options(eff.catalog, "symptoms"),
+            locations=catalog_options(eff.catalog, "locations"),
             lpu={
                 ws: list(items.values())
-                for ws, items in References(manager.cfg_base).lpu.items()
+                for ws, items in References(eff).lpu.items()
             },
-            providers=sorted(used_providers(cfg)),
-            missing_keys=missing_keys(cfg),
-            signature=manager.cfg_base.signature(),
-            validation=cfg.validation.model_dump(),
+            providers=sorted(used_providers(eff)),
+            missing_keys=missing_keys(eff),
+            signature=eff.signature(),
+            validation=eff.validation.model_dump(),
             rubric={
-                **manager.cfg_base.rubric.model_dump(
+                **eff.rubric.model_dump(
                     mode="json",
                     include={
                         "weights",
@@ -76,7 +77,7 @@ def register(app: FastAPI, d: ApiDeps) -> None:
                 ),
                 "absorbs": {
                     k: t.absorbs
-                    for k, t in manager.cfg_base.rubric.finding_types.items()
+                    for k, t in eff.rubric.finding_types.items()
                     if t.absorbs
                 },
                 # flags atuais de cada tipo: o painel reaplica a régua de hoje a pareceres gravados com régua antiga
@@ -88,13 +89,13 @@ def register(app: FastAPI, d: ApiDeps) -> None:
                         "review": t.review,
                         "caveats": t.caveats,
                     }
-                    for k, t in manager.cfg_base.rubric.finding_types.items()
+                    for k, t in eff.rubric.finding_types.items()
                 },
             },
             models=model_options(),
             keyed_providers=sorted(p for p in KEY_ENV_VAR if has_credentials(p)),
-            provider_choices=provider_choices(cfg),
-            ui=manager.cfg_base.ui,
+            provider_choices=provider_choices(eff),
+            ui=eff.ui,
         )
 
     @app.get("/api/datasets")

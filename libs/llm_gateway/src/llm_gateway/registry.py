@@ -44,6 +44,7 @@ PROVIDERS: dict[str, Factory] = {
     "iara": _iara,
 }
 _instances: dict[str, Provider] = {}
+_created: dict[tuple[str, str], Provider] = {}  # criadas pela fábrica: uma por provedor e conjunto de opções
 _lock = Lock()
 
 
@@ -69,12 +70,15 @@ def split_model(model: str, default: str = "anthropic") -> tuple[str, str]:
 
 
 def get(name: str, **kw) -> Provider:
-    """Instância única por provedor (os SDKs reaproveitam conexões).
+    """Instância única por provedor e opções (os SDKs reaproveitam conexões).
+
+    Opções diferentes criam outra instância: mudar o tempo limite ou uma opção do provedor vale na chamada seguinte, e
+    quem já estava rodando continua com a sua. Uma instância injetada com `set_instance` vence sempre.
 
     Args:
         name: nome registrado do provedor ("anthropic", "openai", "google", "iara"...).
-        **kw: argumentos da fábrica (timeout, tentativas, opções do provedor); só valem na primeira chamada, quando a
-            instância é criada.
+        **kw: argumentos da fábrica (timeout, tentativas, opções do provedor). Sem nenhum, devolve a última instância
+            criada, se houver.
 
     Returns:
         A instância do provedor, criada na primeira chamada e reaproveitada nas seguintes.
@@ -84,11 +88,16 @@ def get(name: str, **kw) -> Provider:
     """
     # Trava: várias threads (pedidos em paralelo) podem pedir o mesmo provedor ao mesmo tempo.
     with _lock:
-        if name not in _instances:
+        if name in _instances:
+            return _instances[name]
+        if not kw and (last := next((p for (n, _), p in reversed(_created.items()) if n == name), None)):
+            return last
+        key = (name, repr(sorted(kw.items())))
+        if key not in _created:
             if name not in PROVIDERS:
                 raise KeyError(f"provedor '{name}' não registrado; disponíveis: {', '.join(PROVIDERS)}")
-            _instances[name] = PROVIDERS[name](**kw)
-        return _instances[name]
+            _created[key] = PROVIDERS[name](**kw)
+        return _created[key]
 
 
 def set_instance(name: str, provider: Provider) -> None:
@@ -101,3 +110,4 @@ def clear_instances() -> None:
     """Descarta as instâncias criadas (a próxima `get` cria de novo)."""
     with _lock:
         _instances.clear()
+        _created.clear()

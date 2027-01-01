@@ -5,6 +5,7 @@ import { MAINTENANCE_LABEL, STAGE_LABEL, STAGE_SHORT } from "../../format";
 import { InfoBox } from "../ui/InfoBox";
 import { Switch } from "../ui/Switch";
 import { Tooltip } from "../ui/Tooltip";
+import { ChangedBadge } from "./SettingRow";
 
 interface Props {
   data: ChecklistsConfig;
@@ -12,9 +13,14 @@ interface Props {
   onChange: (next: ChecklistsConfig) => void;
   /** cadastro de categorias (com as esteiras em que cada uma vale) */
   categories: { value: string; label: string; enabled?: boolean; workstreams?: string[] }[];
+  /** documentos não cobrados quando o chamado vem sem nenhuma imagem (fica com os limites de execução) */
+  waived: string[];
+  waivedBase: string[];
+  onWaived: (next: string[]) => void;
 }
 
 const ANY = "*";
+const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((x) => b.includes(x));
 const NO_CATEGORY = "__nenhuma__"; // só casa com regras de "qualquer categoria" (o checklist geral)
 const MAINTENANCES = ["corrective", "preventive"] as const;
 const WORKSTREAMS = ["SETA", "SISR"] as const;
@@ -59,7 +65,7 @@ function problemsOf(q: ChecklistRequirementConfig, others: string[]): string[] {
 const ruleHasProblems = (r: ChecklistRuleConfig) =>
   (r.enabled && !r.requirements.length) || r.requirements.some((q, k) => problemsOf(q, r.requirements.filter((_, j) => j !== k).map((x) => x.id)).length > 0);
 
-export function ChecklistEditor({ data, base, onChange, categories }: Props) {
+export function ChecklistEditor({ data, base, onChange, categories, waived, waivedBase, onWaived }: Props) {
   const catLabel = (v: string) => (v === ANY ? "Checklist geral" : categories.find((c) => c.value === v)?.label ?? v);
   const sortedCats = useMemo(() => [...categories].sort((a, b) => a.label.localeCompare(b.label, "pt-BR")), [categories]);
   const [maint, setMaint] = useState<Maintenance>("corrective");
@@ -88,6 +94,8 @@ export function ChecklistEditor({ data, base, onChange, categories }: Props) {
     setWs(w);
     if (!rowsFor(w).includes(sel.category)) setSel({ category: ANY, moment: sel.moment });
   };
+
+  const waivable = Object.keys(data.attachment_categories).filter((a) => a.endsWith("_doc") && a !== "quote_doc");
 
   const setRules = (rules: ChecklistRuleConfig[]) => onChange({ ...data, rules });
   const setRule = (i: number, r: ChecklistRuleConfig) => setRules(data.rules.map((x, k) => (k === i ? r : x)));
@@ -120,9 +128,31 @@ export function ChecklistEditor({ data, base, onChange, categories }: Props) {
           <p className="text-[13px] text-muted">
             {data.photos_required
               ? "O chamado sem foto volta no checklist, antes da análise, quando a regra da categoria pede foto."
-              : "O chamado sem nenhuma foto é analisado sem as conferências de imagem, e a nota de Fotos fica fora do score. Sem nenhuma imagem, também não são cobrados os documentos listados em config/settings.toml (documents_waived_without_images). Com uma foto ou mais, o checklist abaixo vale inteiro."}
+              : "O chamado sem nenhuma foto é analisado sem as conferências de imagem, e a nota de Fotos fica fora do score. Com uma foto ou mais, o checklist abaixo vale inteiro."}
           </p>
         </div>
+        <fieldset disabled={!!data.photos_required} className={`w-full border-t border-line/70 pt-3 ${data.photos_required ? "opacity-50" : ""}`}>
+          <legend className="sr-only">Documentos não cobrados sem nenhuma imagem</legend>
+          <div className="flex flex-wrap items-center gap-2 font-semibold" aria-hidden>
+            Documentos não cobrados sem nenhuma imagem {!sameSet(waived, waivedBase) && <ChangedBadge fileValue={waivedBase.map(attachmentShort).join(", ") || "nenhum"} />}
+          </div>
+          <p className="text-[13px] text-muted">
+            {data.photos_required
+              ? "Sem efeito enquanto as fotos forem exigidas em todos os chamados."
+              : "Marcado, o chamado sem nenhuma imagem não volta por falta deste documento. Uma imagem, mesmo que seja foto de documento, faz a cobrança voltar. O orçamento é sempre obrigatório."}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5">
+            {waivable.map((a) => (
+              <label key={a} className="flex items-center gap-2">
+                <input type="checkbox" checked={waived.includes(a)} onChange={(e) => {
+                  const next = e.target.checked ? [...waived, a] : waived.filter((x) => x !== a);
+                  onWaived(sameSet(next, waivedBase) ? waivedBase : next);
+                }} />
+                {attachmentShort(a)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </section>
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">

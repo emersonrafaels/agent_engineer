@@ -27,6 +27,7 @@ from atest.domain import (
     Rubric,
     Ticket,
     find_bdi,
+    override_rates,
 )
 from atest.domain.formatting import pt_validation_error
 from atest.domain.tickets import GroundTruth, LoadedTicket, QuoteError
@@ -378,7 +379,8 @@ class References:
         Raises:
             BdiReferenceError: planilha fora do formato.
         """
-        return bdi_reference.load(self.cfg.agencies_dir, self.cfg.bdi_dir)
+        agencies, rates = bdi_reference.load(self.cfg.agencies_dir, self.cfg.bdi_dir)
+        return agencies, override_rates(rates, self.cfg.bdi_overrides)  # ajustes do portal (Configuração › BDI por região)
 
     def bdi(self, branch: Branch, workstream: str) -> BdiCheck:
         """BDI da agência do chamado na esteira: fator sobre o preço LPU (1,0 com o motivo, se não houver)."""

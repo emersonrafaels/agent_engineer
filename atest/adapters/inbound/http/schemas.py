@@ -318,8 +318,8 @@ class DeleteAssessmentsInput(BaseModel):
 
 
 # Suba quando o painel passar a depender de rotas ou campos novos da API (panel/src/api.ts: PANEL_API).
-PANEL_API = 12
-SectionName = Literal["rubric", "checklists", "catalog", "ui"]
+PANEL_API = 13
+SectionName = Literal["rubric", "checklists", "catalog", "ui", "bdi", "waiver", "models", "execution", "costs", "quality"]
 
 
 class ProviderChoice(BaseModel):

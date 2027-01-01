@@ -82,7 +82,7 @@ class LlmSettings(_Section):
     default_provider: str = "anthropic"
     max_tokens: int = Field(8000, ge=256)
     effort: str = ""
-    timeout_s: float = 180
+    timeout_s: float = Field(180, ge=1)
     max_retries: int = Field(4, ge=0)
     # limite de tempo por chamada, calculado pelo tamanho do pedido (llm.call_timeout): base + por imagem + por PDF + por
     # mil tokens de resposta, entre o mínimo e o máximo. O vigia encerra a chamada em ~2x esse limite (uma nova tentativa).
@@ -92,7 +92,7 @@ class LlmSettings(_Section):
     timeout_per_1k_tokens_s: float = Field(8, ge=0)
     timeout_min_s: float = Field(60, ge=1)
     timeout_max_s: float = Field(600, ge=1)
-    image_max_side: int = 1568
+    image_max_side: int = Field(1568, ge=256, le=8000)
     # imagens/anexos por chamada ao modelo: acima disso as etapas de anexos, fotos e documentos dividem em lotes
     # (resposta cabe no limite de saída e respeita o máximo de imagens por pedido dos provedores)
     max_images_per_call: int = Field(20, ge=1)
@@ -137,9 +137,9 @@ class BatchSettings(_Section):
     """Seção [batch]: modo de envio e tempos da Message Batches API."""
 
     kind: BatchMode = BatchMode.SYNC
-    batch_collect_window_s: float = 2.0
-    batch_poll_interval_s: float = 20
-    batch_max_hours: float = 24
+    batch_collect_window_s: float = Field(2.0, ge=0)
+    batch_poll_interval_s: float = Field(20, gt=0)
+    batch_max_hours: float = Field(24, gt=0)
 
 
 class Paths(_Section):
@@ -216,9 +216,9 @@ class AdminUserSeed(_Section):
 class AdminSettings(_Section):
     """Seção [admin]: portal de configuração (usuários iniciais, duração da sessão, bloqueio por tentativas)."""
 
-    session_hours: float = 8
-    max_failed_logins: int = 5
-    lockout_minutes: int = 5
+    session_hours: float = Field(8, gt=0, le=168)
+    max_failed_logins: int = Field(5, ge=1, le=100)
+    lockout_minutes: int = Field(5, ge=1, le=1440)
     seed_users: list[AdminUserSeed] = Field(default_factory=list)
 
 
@@ -310,11 +310,11 @@ class ValidationResult(_Section):
     """Portão de qualidade: uma rodada no conjunto de validação abaixo destes limites reprova a versão."""
 
     dataset: str = "validation"
-    accuracy_min: float = 0.85
-    kappa_min: float = 0.75
-    finding_f1_min: float = 0.80
-    score_error_max: float = 8.0
-    bootstrap_samples: int = 1000
+    accuracy_min: float = Field(0.85, ge=0, le=1)
+    kappa_min: float = Field(0.75, ge=-1, le=1)
+    finding_f1_min: float = Field(0.80, ge=0, le=1)
+    score_error_max: float = Field(8.0, ge=0, le=100)
+    bootstrap_samples: int = Field(1000, ge=1, le=100_000)
     simulated_noise: float = 0.0
 
 
@@ -335,17 +335,17 @@ class ObservabilitySettings(_Section):
 class Price(_Section):
     """Preço em USD por milhão de tokens."""
 
-    input: float
-    output: float
-    cache_write: float
-    cache_read: float
+    input: float = Field(ge=0)
+    output: float = Field(ge=0)
+    cache_write: float = Field(ge=0)
+    cache_read: float = Field(ge=0)
 
 
 class CostSettings(_Section):
     """Seção [costs]: cotação, desconto do batch e preços por modelo."""
 
-    usd_brl_rate: float = 5.40
-    batch_discount: float = 0.5
+    usd_brl_rate: float = Field(5.40, gt=0)
+    batch_discount: float = Field(0.5, ge=0, le=1)
     prices: dict[str, Price] = Field(default_factory=dict)
 
 
@@ -484,6 +484,13 @@ class Settings(BaseModel):
     checklists: Checklists
     catalog: Catalog
     prompts: Prompts
+    bdi_overrides: dict[str, dict[Literal["SETA", "SISR", "*"], float | None]] = Field(
+        default_factory=dict,
+        description=(
+            "ajustes do portal sobre data/references/bdi/bdi.xlsx: região → esteira ('*' = as duas) → fator, "
+            "ou None para tirar a linha"
+        ),
+    )
 
     # atalhos de caminho (absolutos)
     def _abs(self, p: Path) -> Path:
@@ -577,6 +584,9 @@ class Settings(BaseModel):
             "related_skip_datasets": sorted(self.pipeline.related_skip_datasets),
             "documents_waived_without_images": sorted(self.pipeline.documents_waived_without_images),
         }
+        # Só com ajuste no portal: sem ele, a assinatura é a mesma de antes de o BDI ser editável.
+        if self.bdi_overrides:
+            target["bdi_overrides"] = self.bdi_overrides
         # sort_keys=True: a mesma configuração gera sempre o mesmo texto, independentemente da ordem das chaves.
         return hashlib.sha256(
             json.dumps(target, sort_keys=True, ensure_ascii=False).encode()

@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 from pydantic import ValidationError
 
@@ -145,4 +147,15 @@ def load(agencies_dir: Path, bdi_dir: Path) -> tuple[list[BdiAgency], list[BdiRa
     found = sheets(agencies_dir) if agencies_dir.is_dir() else {}
     agencies = next((p for stem, p in found.items() if _key(stem) == AGENCIES_STEM), None)
     rates = find_sheet(bdi_dir, "bdi") if bdi_dir.is_dir() else None
-    return (read_agencies(agencies) if agencies else [], read_rates(rates) if rates else [])
+    return (_cached(read_agencies, agencies) if agencies else [], _cached(read_rates, rates) if rates else [])
+
+
+def _cached(read: Any, path: Path) -> list[Any]:
+    """Lê de novo só se o arquivo mudou: o portal consulta a planilha várias vezes a cada gravação."""
+    st = path.stat()
+    return list(_read(read, path, st.st_mtime_ns, st.st_size))
+
+
+@lru_cache(maxsize=8)
+def _read(read: Any, path: Path, _mtime: int, _size: int) -> tuple[Any, ...]:
+    return tuple(read(path))

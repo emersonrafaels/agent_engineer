@@ -335,9 +335,9 @@ def _app_info(cfg: Settings, eff: Settings) -> dict[str, Any]:
         "rubric_version": eff.rubric.version,
         "prompts_version": cfg.prompts.version,
         "signature": eff.signature(),
-        "main_model": cfg.models.main,
-        "fast_model": cfg.models.fast,
-        "phase": cfg.pipeline.phase,
+        "main_model": eff.models.main,
+        "fast_model": eff.models.fast,
+        "phase": eff.pipeline.phase,
         "rubric": rubric,
         "finding_types": {
             k: t.model_dump(mode="json", include={"validation", "severity", "description"}) for k, t in eff.rubric.finding_types.items()

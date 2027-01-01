@@ -70,7 +70,8 @@ Configuração › Checklist › **Exigir fotos em todos os chamados** (ou `phot
 **Chamado sem nenhuma imagem.** Além das fotos, o checklist não cobra o termo de conclusão nem o relatório da preventiva. A
 lista fica em `config/settings.toml`, `[default.pipeline]`, `documents_waived_without_images`; com `[]`, todos voltam a ser
 cobrados. Se o chamado tiver ao menos uma imagem, mesmo que seja o termo fotografado, a cobrança volta. Quando a recomendação
-é aprovar, o motivo lista o que não foi enviado. Reinicie o painel depois de mudar o arquivo.
+é aprovar, o motivo lista o que não foi enviado. Dá para mudar a lista em **Configuração › Checklist mínimo**, sem reiniciar; pelo
+arquivo, reinicie o painel.
 
 ```bash
 python -m pytest tests/test_without_photos.py -q
@@ -408,6 +409,7 @@ Confira:
 
 ```bash
 python -m pytest tests/test_admin.py tests/test_catalog_reference.py -q
+python -m pytest tests/test_admin_settings.py -q         # BDI, modelos, limites, custos, qualidade e dispensa de documentos
 python -m pytest tests/test_category_transition.py -q    # troca da base de categorias
 python main.py --check-catalog base_nova.xlsx            # confere a base nova antes da troca (não grava nada)
 ```
@@ -419,6 +421,10 @@ Confira:
 - categorias, sintomas e locais podem ser incluídos, renomeados e desativados.
 
 No painel: aba **Configuração**, com o usuário de `[default.admin].seed_users`.
+
+Para ver o BDI mudar um parecer: analise um chamado SETA do Sudeste no modo simulado (ex.: `00530121`) e veja o limite de preço
+dos itens na aba Orçamento; em **Configuração › BDI por região**, mude Sudeste × SETA de 1,1 para 1 e salve; analise de novo.
+Com LPU de R$ 68,00, o limite passa de R$ 74,80 para R$ 68,00. **Restaurar padrão** volta à planilha.
 
 ## 18. Versão de leitura (HTML para compartilhar)
 

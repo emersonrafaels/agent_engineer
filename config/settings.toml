@@ -7,6 +7,7 @@
 # Segredos (ANTHROPIC_API_KEY, IARA_CLIENT_ID/SECRET...) ficam em config/.secrets.toml (fora do git) ou no ambiente.
 # Ajustes só da máquina (ex.: dentro do Itaú, usar a IARA) vão em config/settings.local.toml (fora do git;
 # veja config/settings.itau.toml.example), carregado automaticamente depois deste arquivo.
+# O que o portal (aba Configuração) gravou vence este arquivo e as variáveis de ambiente; "Restaurar padrão" volta a eles.
 
 [default]
 version = "0.3.0"
@@ -117,6 +118,7 @@ related_skip_datasets = ["validation", "itau", "scenarios"]
 #   [] = cobra todos. Vale para a exigência cujo PRIMEIRO tipo em `accepted` (config/checklists.toml) está na lista.
 # Com uma imagem ou mais, mesmo que seja foto de documento, tudo volta a ser cobrado. O orçamento é sempre obrigatório.
 # As exigências de foto têm chave própria: photos_required, em config/checklists.toml. Com ela em true, nada é dispensado.
+# O portal (Configuração › Checklist mínimo) ajusta esta lista por cima do arquivo.
 documents_waived_without_images = ["completion_certificate_doc", "technical_report_doc"]
 
 [default.batch]

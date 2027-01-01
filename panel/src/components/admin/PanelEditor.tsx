@@ -1,10 +1,10 @@
 import { BarChart3, Building2, ClipboardCheck, Cpu, FileSearch, FileText, FlaskConical, Images, Inbox, ListChecks, Lock, Megaphone, Receipt, ScanSearch, Settings, type LucideIcon } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { api, type Dataset, type UiConfig, type ViewName } from "../../api";
 import { viewVisible } from "../../uiConfig";
 import { InfoBox } from "../ui/InfoBox";
 import { Switch } from "../ui/Switch";
-import { Tooltip } from "../ui/Tooltip";
+import { Card, Row } from "./SettingRow";
 
 type Group = Exclude<keyof UiConfig, "default_view" | "notice" | "ticket_list">;
 type Flag = { group: Group; key: string; label: string; hint: string; icon?: LucideIcon; locked?: string; needs?: [Group, string] };
@@ -145,40 +145,6 @@ export function PanelEditor({ data, base, onChange }: { data: UiConfig; base: Ui
       <Card title="Barra de execução" sub="Na Análise e na Operação, acima da lista de chamados.">{RUN_BAR.map(row)}</Card>
       <Card title="Ações no chamado">{ACTIONS.map(row)}</Card>
       <Card title="Cabeçalho e ajuda">{HELP.map(row)}</Card>
-    </div>
-  );
-}
-
-function Card({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
-  return (
-    <section className="overflow-hidden rounded-xl border border-line bg-sheet">
-      <header className="border-b border-line px-5 py-3">
-        <h3 className="font-semibold">{title}</h3>
-        {sub && <p className="text-[13px] text-muted">{sub}</p>}
-      </header>
-      <div className="divide-y divide-line/70">{children}</div>
-    </section>
-  );
-}
-
-function Row({ icon: Icon, label, hint, changed, fileValue, note, children }: {
-  icon?: LucideIcon; label: string; hint: string; changed?: boolean; fileValue?: string; note?: ReactNode; children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-5 py-3">
-      <div className="min-w-56 flex-1">
-        <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-          {Icon && <Icon size={15} className="shrink-0 text-muted" aria-hidden />}{label}
-          {changed && (
-            <Tooltip content={`No arquivo de configuração: ${fileValue}. Salve para gravar; “Restaurar padrão” volta ao arquivo.`}>
-              <span className="cursor-help rounded bg-blueprint-soft px-1.5 text-[11px] font-semibold text-blueprint">alterado no portal</span>
-            </Tooltip>
-          )}
-        </div>
-        <p className="text-[13px] text-muted">{hint}</p>
-        {note}
-      </div>
-      {children}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-"""Portal de configuração: usuários, sessões e versões da régua, dos checklists e do cadastro editadas pelo painel.
+"""Portal de configuração: usuários, sessões e versões das seções da configuração editadas pelo painel.
 
 As edições não reescrevem os TOML de config/. Cada "Salvar" grava uma versão completa da seção no banco
 (tabela config_versions); a configuração efetiva é a dos TOML com a última versão salva por cima. Assim:
@@ -9,6 +9,8 @@ As edições não reescrevem os TOML de config/. Cada "Salvar" grava uma versão
 A seção "ui" (o que o painel mostra) é diferente: guarda só as chaves que o portal mudou em relação ao TOML do
 ambiente. O resto continua seguindo o arquivo (ex.: [production.ui] esconde Cenários sem o portal "congelar" o
 valor antigo), e ela não entra na assinatura, porque não muda o resultado da análise.
+
+As seções "bdi", "waiver", "models", "execution", "costs" e "quality" também guardam só a diferença (ver `portal_settings`).
 
 Senhas: PBKDF2-SHA256 com sal aleatório. Sessões: token aleatório; no banco fica só o SHA-256 do token.
 """
@@ -27,6 +29,8 @@ from typing import Any, Literal
 
 from pydantic import ValidationError
 
+from atest.adapters.outbound import portal_settings
+from atest.adapters.outbound.portal_settings import PortalSettingError, deep_merge, diff_from
 from atest.adapters.outbound.sqlite_store import Database
 from atest.application.settings import AdminSettings, Checklists, Settings, UiSettings, after_service_only
 from atest.domain import (
@@ -41,8 +45,9 @@ from atest.domain import (
 )
 from atest.domain.formatting import pt_validation_error
 
-Section = Literal["rubric", "checklists", "catalog", "ui"]
-SECTIONS: tuple[Section, ...] = ("rubric", "checklists", "catalog", "ui")
+Section = Literal["rubric", "checklists", "catalog", "ui", "bdi", "waiver", "models", "execution", "costs", "quality"]
+SECTIONS: tuple[Section, ...] = ("rubric", "checklists", "catalog", "ui", "bdi", "waiver", "models", "execution", "costs", "quality")
+DIFF_SECTIONS = ("ui", "bdi", *portal_settings.PATHS)  # guardam só o que difere do arquivo
 SECTION_MODEL: dict[str, Any] = {
     "rubric": Rubric,
     "checklists": Checklists,
@@ -136,6 +141,13 @@ def validate_section(
 
     `catalog` é o cadastro em uso (para conferir as categorias das regras de checklist); sem ele, o dos TOML.
     """
+    if section == "bdi" or section in portal_settings.PATHS:
+        try:
+            if section == "bdi":
+                return portal_settings.validate_bdi(data, portal_settings.bdi_base(base))
+            return portal_settings.validate_settings(section, data, base)
+        except PortalSettingError as e:
+            raise AdminError(str(e), 422) from e
     try:
         model = SECTION_MODEL[section].model_validate(data)
     except ValidationError as e:
@@ -207,6 +219,11 @@ def validate_section(
         if approve and back and back < approve:
             msg = f"O valor em questão que devolve ao fornecedor ({back:g}%) precisa ser maior que o que impede aprovar direto ({approve:g}%)."
             raise AdminError(msg, 422)
+        check_special_causes(model, base, catalog or base.catalog)
+        if len(model.hash_crops) > 6 or any(not 0 < c < 0.4 for c in model.hash_crops):
+            raise AdminError(
+                "Recortes da comparação de fotos: use até 6 valores, cada um entre 0% e 40% de cada borda.", 422
+            )
         return model.model_dump(mode="json")
 
     assert isinstance(model, Checklists)
@@ -261,6 +278,18 @@ def validate_section(
                     422,
                 )
     return model.model_dump(mode="json")
+
+
+def check_special_causes(model: Rubric, base: Settings, catalog: Catalog) -> None:
+    """As causas são as do código; cada uma lista categorias ou sintomas que existem no cadastro (ou já no arquivo)."""
+    if set(model.special_causes) != set(base.rubric.special_causes):
+        raise AdminError("As causas especiais são definidas no código: dá para ajustar os códigos, mas não criar ou apagar.", 422)
+    known = {*catalog.codes("categories"), *catalog.codes("symptoms")}
+    for cause, codes in model.special_causes.items():
+        if unknown := [c for c in codes if c not in known and c not in base.rubric.special_causes[cause]]:
+            raise AdminError(
+                f"{CAUSE_PT.get(cause, cause)}: {', '.join(unknown)} não está no cadastro de categorias e sintomas.", 422
+            )
 
 
 def validate_ui(model: UiSettings, base: Settings) -> dict[str, Any]:
@@ -336,32 +365,6 @@ def flatten(d: dict[str, Any], prefix: str = "") -> dict[str, Any]:
             out.update(flatten(v, f"{key}."))
         else:
             out[key] = v
-    return out
-
-
-def deep_merge(base: dict[str, Any], over: dict[str, Any]) -> dict[str, Any]:
-    """`base` com as chaves de `over` por cima, nível a nível (listas e valores simples substituem)."""
-    out = dict(base)
-    for k, v in over.items():
-        out[k] = (
-            deep_merge(out[k], v)
-            if isinstance(v, dict) and isinstance(out.get(k), dict)
-            else v
-        )
-    return out
-
-
-def diff_from(base: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
-    """Só as chaves de `data` que diferem de `base`, na mesma estrutura aninhada."""
-    out: dict[str, Any] = {}
-    for k, v in data.items():
-        b = base.get(k)
-        if isinstance(v, dict) and isinstance(b, dict):
-            sub = diff_from(b, v)
-            if sub:
-                out[k] = sub
-        elif v != b:
-            out[k] = v
     return out
 
 
@@ -455,6 +458,9 @@ RELATED_PT = {
     "show_probability": "chance que aparece no parecer (%)",
     "max_candidates": "máximo de chamados comparados",
 }
+
+
+CAUSE_PT = {"vandalism": "Vandalismo", "natural_disaster": "Desastre natural"}
 
 
 # Como o desconto de um tipo cresce com o que foi enviado (régua: extent) → português.
@@ -551,12 +557,23 @@ def describe_changes(
         for key, label in FIELD_PT.items():
             if before.get(key) != after.get(key):
                 out.append(f"{label}: {before.get(key)} → {after.get(key)}")
+        if before.get("hash_crops") != after.get("hash_crops"):
+            crops = [", ".join(f"{c * 100:g}%" for c in d.get("hash_crops") or []) or "nenhum" for d in (before, after)]
+            out.append(f"Recortes da comparação de fotos: {crops[0]} → {crops[1]}")
+        cb, ca = before.get("special_causes") or {}, after.get("special_causes") or {}
+        for cause in ca:
+            if cb.get(cause) != ca[cause]:
+                out.append(f"Causa especial {CAUSE_PT.get(cause, cause)}: {', '.join(ca[cause]) or 'nenhum código'}")
         rb, ra = before.get("related_tickets") or {}, after.get("related_tickets") or {}
         for key, label in RELATED_PT.items():
             if rb.get(key) != ra.get(key):
                 out.append(
                     f"Chamados da agência, {label}: {rb.get(key)} → {ra.get(key)}"
                 )
+    elif section == "bdi":
+        out += portal_settings.describe_bdi(before, after)
+    elif section in portal_settings.PATHS:
+        out += portal_settings.describe_settings(section, before, after)
     elif section == "ui":
         fb, fa = flatten(before), flatten(after)
         for k, a in fa.items():
@@ -815,7 +832,7 @@ class AdminStore:
             data = {
                 k: v for k, v in data.items() if k not in (REMOVED_KEY, BASE_KEY)
             }  # restaurar uma versão antiga traz a marcação junto
-        if section == "ui" and data is not None:
+        if section in DIFF_SECTIONS and data is not None:
             # aceita a seção inteira ou só as chaves mudadas (versões salvas guardam só a diferença)
             data = deep_merge(self.base_data(section, base), data)
         normalized = (
@@ -823,7 +840,7 @@ class AdminStore:
         )
         after = normalized if normalized is not None else self.base_data(section, base)
         stored = normalized
-        if section == "ui" and normalized is not None:
+        if section in DIFF_SECTIONS and normalized is not None:
             # só o que difere do arquivo: o resto continua seguindo o TOML do ambiente; igual ao arquivo = padrão
             stored = diff_from(self.base_data(section, base), normalized) or None
         if section == "catalog":
@@ -841,7 +858,7 @@ class AdminStore:
             if normalized is not None
             else ["Voltou ao padrão dos arquivos de configuração"]
         )
-        if section == "ui" and normalized is not None and stored is None:
+        if section in DIFF_SECTIONS and normalized is not None and stored is None:
             summary = [*summary, "Ficou igual ao arquivo: voltou ao padrão"]
         with self.db._transaction() as con:
             cur = con.execute(
@@ -882,6 +899,13 @@ class AdminStore:
 
     @staticmethod
     def base_data(section: Section, base: Settings) -> dict[str, Any]:
+        if section == "bdi":
+            try:
+                return portal_settings.bdi_base(base)
+            except PortalSettingError as e:
+                raise AdminError(str(e), 422) from e
+        if section in portal_settings.PATHS:
+            return portal_settings.settings_data(section, base)
         return getattr(base, section).model_dump(mode="json")
 
     def section_data(self, section: Section, base: Settings) -> dict[str, Any]:
@@ -891,6 +915,10 @@ class AdminStore:
         data = dict(latest["data"])
         if section == "ui":
             return self.merge_ui(base, data)
+        if section == "bdi":
+            return portal_settings.merge_bdi(self.base_data(section, base), data)
+        if section in portal_settings.PATHS:
+            return portal_settings.merge_settings(section, base, data)
         if section == "rubric":
             data["finding_types"] = self.merge_finding_types(
                 base, data.get("finding_types", {})
@@ -959,6 +987,12 @@ class AdminStore:
                 if section == "ui":
                     changes[section] = self.merge_ui(base, data)
                     continue
+                if section == "bdi":  # só os ajustes: a planilha é lida na análise (References.bdi_table)
+                    changes["bdi_overrides"] = data
+                    continue
+                if section in portal_settings.PATHS:
+                    changes |= portal_settings.settings_changes(section, base, data)
+                    continue
                 if section == "rubric":  # a versão da régua mostra que veio do portal
                     data["version"] = f"{base.rubric.version}+portal.{latest['id']}"
                     data["finding_types"] = self.merge_finding_types(
@@ -975,6 +1009,7 @@ class AdminStore:
         # Troca as seções inteiras de uma vez e revalida; o cadastro resultante passa a valer no processo.
         cfg = base.with_overrides(**changes) if changes else base
         use_catalog(cfg.catalog)
+        self.settings = cfg.admin  # duração da sessão e bloqueio do login também são ajustáveis
         return cfg
 
 

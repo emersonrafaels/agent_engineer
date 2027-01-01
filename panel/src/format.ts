@@ -111,6 +111,8 @@ export const TASK_LABELS: Record<string, string> = {
   documents: "Leitura dos documentos (OCR)",
   related_tickets: "Chamados da agência",
   coherence: "Categoria e solução",
+  contract_check: "Conferência com o contrato",
+  contract_extraction: "Extração do contrato (PDF)",
   assessment: "Redação do parecer",
 };
 

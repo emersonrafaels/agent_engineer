@@ -20,7 +20,9 @@ from atest.adapters.inbound.http.schemas import (
     flagged_related,
     provider_choices,
 )
-from atest.adapters.outbound.admin_store import SECTIONS, AdminStore, catalog_usage
+from atest.adapters.outbound import portal_settings
+from atest.adapters.outbound.admin_store import SECTIONS, AdminError, AdminStore, catalog_usage
+from atest.adapters.outbound.config_loader import KEY_ENV_VAR, has_credentials
 from atest.adapters.outbound.repository import (
     QuoteError,
     References,
@@ -197,27 +199,28 @@ def build_deps(cfg: Settings) -> ApiDeps:
 
     def model_options() -> list[ModelOption]:
         """Modelos da tabela de preços + os já configurados, sem repetir, com o provedor explícito."""
-        default = cfg.llm.default_provider
+        eff = manager.cfg_base
+        default = eff.llm.default_provider
 
         def full(m: str) -> str:
             return m if ":" in m else f"{default}:{m}"
 
-        ids = [full(m) for m in cfg.costs.prices]
+        ids = [full(m) for m in eff.costs.prices]
         ids += [
             full(m)
             for m in [
-                cfg.models.main,
-                cfg.models.fast,
-                *cfg.models.tasks.values(),
-                *cfg.models.fallback.values(),
+                eff.models.main,
+                eff.models.fast,
+                *eff.models.tasks.values(),
+                *eff.models.fallback.values(),
             ]
             if m
         ]
-        ids += [m for c in provider_choices(cfg) for m in (c.main, c.fast)]
+        ids += [m for c in provider_choices(eff) for m in (c.main, c.fast)]
         # catálogo de um provedor ([llm.provider_options.<p>.models] = {grupo: [modelos]}, ex.: backends da IARA)
         detail: dict[str, str] = {}
         text_only: set[str] = set()
-        for prov, opts in cfg.llm.provider_options.items():
+        for prov, opts in eff.llm.provider_options.items():
             for group, names in (opts.get("models") or {}).items():
                 for name in names:
                     ids.append(f"{prov}:{name}")
@@ -226,7 +229,7 @@ def build_deps(cfg: Settings) -> ApiDeps:
         out = []
         for mid in dict.fromkeys(ids):
             provider, name = mid.split(":", 1)
-            price = cfg.costs.prices.get(name) or cfg.costs.prices.get(mid)
+            price = eff.costs.prices.get(name) or eff.costs.prices.get(mid)
             out.append(
                 ModelOption(
                     id=mid,
@@ -272,11 +275,16 @@ def build_deps(cfg: Settings) -> ApiDeps:
             return usage[kind].get(code, {"tickets": 0, "ground_truth": 0, "rules": 0})
 
         sections = {}
+        errors = {}
         for sec in SECTIONS:
             latest = admin.latest(sec)
+            try:
+                data, base = admin.section_data(sec, base_cfg), admin.base_data(sec, base_cfg)
+            except AdminError as e:  # planilha de BDI fora do formato: a página mostra o erro, o resto do portal abre
+                data, base, errors[sec] = {}, {}, str(e)
             sections[sec] = {
-                "data": admin.section_data(sec, base_cfg),
-                "base": admin.base_data(sec, base_cfg),
+                "data": data,
+                "base": base,
                 "overridden": bool(latest and latest["data"] is not None),
                 "version_id": latest["id"] if latest else None,
             }
@@ -316,15 +324,25 @@ def build_deps(cfg: Settings) -> ApiDeps:
                 ws: [i.model_dump() for i in items.values()]
                 for ws, items in lpu.items()
             },
+            "errors": errors,
+            "bdi_agencies": {} if "bdi" in errors else portal_settings.bdi_agencies(base_cfg),
+            "models": {  # o que a página de modelos e a de custos precisam para montar as escolhas
+                "options": [o.model_dump() for o in model_options()],
+                "keyed_providers": sorted(p for p in KEY_ENV_VAR if has_credentials(p)),
+                "credentials": {p: list(v) for p, v in KEY_ENV_VAR.items()},
+                "tasks": list(portal_settings.TASKS),
+                "image_tasks": list(portal_settings.IMAGE_TASKS),
+            },
+            "prompts": eff.prompts.model_dump(),  # só leitura: muda em config/prompts.toml
             "system": {
                 "rubric_version": eff.rubric.version,
                 "prompts_version": cfg.prompts.version,
                 "signature": eff.signature(),
                 "base_signature": base_cfg.signature(),
-                "main_model": cfg.models.main,
-                "fast_model": cfg.models.fast,
-                "phase": cfg.pipeline.phase,
-                "validation": cfg.validation.model_dump(),
+                "main_model": eff.models.main,
+                "fast_model": eff.models.fast,
+                "phase": eff.pipeline.phase,
+                "validation": eff.validation.model_dump(),
                 "environment": cfg.environment,
                 "version": cfg.version,
             },

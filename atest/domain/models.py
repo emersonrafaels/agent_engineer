@@ -628,7 +628,7 @@ class LpuItem(DomainModel):
 
 
 # ============================================================================ BDI
-def _region_key(region: str) -> str:
+def region_key(region: str) -> str:
     """Região normalizada para comparação: sem acento, caixa nem espaços extras ("Nordeste " = "nordeste")."""
     plain = unicodedata.normalize("NFKD", region).encode("ascii", "ignore").decode()
     return " ".join(plain.casefold().split())
@@ -664,6 +664,20 @@ class BdiCheck(DomainModel):
     note: str = Field("", description="por que o BDI não foi aplicado (agência ou região fora da tabela)")
 
 
+def override_rates(rates: list[BdiRate], overrides: dict[str, dict[str, float | None]]) -> list[BdiRate]:
+    """Tabela de BDI com os ajustes do portal por cima: região → esteira ("*" = as duas) → fator, ou None para tirar."""
+    out = {(region_key(r.region), r.workstream.upper()): r for r in rates}
+    for region, row in overrides.items():
+        for workstream, factor in row.items():
+            ws = "" if workstream == "*" else workstream.upper()
+            key = (region_key(region), ws)
+            if factor is None:
+                out.pop(key, None)
+            else:
+                out[key] = BdiRate(region=region, workstream=ws, factor=factor)
+    return list(out.values())
+
+
 def find_bdi(
     branch: Branch, workstream: str, agencies: list[BdiAgency], rates: list[BdiRate]
 ) -> BdiCheck:
@@ -678,8 +692,8 @@ def find_bdi(
             workstream=workstream,
             note=f"Agência {branch.label} sem região na tabela de BDI: preços comparados com a LPU sem BDI",
         )
-    key, ws = _region_key(agency.region), workstream.upper()
-    same = [r for r in rates if _region_key(r.region) == key]
+    key, ws = region_key(agency.region), workstream.upper()
+    same = [r for r in rates if region_key(r.region) == key]
     rate = next((r for r in same if r.workstream.upper() == ws), None) or next(
         (r for r in same if not r.workstream), None
     )

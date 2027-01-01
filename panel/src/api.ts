@@ -1291,6 +1291,8 @@ export interface RubricConfig {
   hash_max_distance: number;
   hash_max_distance_low_detail: number;
   hash_crops: number[];
+  /** causa especial → códigos de categoria ou sintoma que a indicam */
+  special_causes?: Record<string, string[]>;
   hash_min_detail: number;
   hash_method: string;
   spreadsheet_value_tolerance: number;
@@ -1347,8 +1349,71 @@ export interface SectionState<T> {
   version_id: number | null;
 }
 
+/** BDI por região: esteira ("*" = as duas) → fator; null = a linha da planilha que o portal tirou. */
+export type BdiKey = "SETA" | "SISR" | "*";
+export type BdiConfig = Record<string, Partial<Record<BdiKey, number | null>>>;
+
+export interface ModelsConfig {
+  /** em tasks e fallback, vazio = segue o modelo do papel (ou fica sem reserva) */
+  models: { main: string; fast: string; tasks: Record<string, string>; fallback: Record<string, string> };
+  panel: { providers: Record<string, { label: string; main: string; fast: string; enabled: boolean }> };
+  /** só com a IARA no arquivo de configuração */
+  llm?: { provider_options: { iara: { json_mode: string; pdf_mode: string } } };
+}
+
+/** Documentos não cobrados do chamado sem nenhuma imagem (editado na página do checklist). */
+export interface WaiverConfig { pipeline: { documents_waived_without_images: string[] } }
+
+export interface ExecutionConfig {
+  pipeline: { phase: number; parallel: number; related_skip_datasets: string[] };
+  llm: {
+    effort: string; max_retries: number; timeout_base_s: number; timeout_per_image_s: number; timeout_per_document_s: number;
+    timeout_per_1k_tokens_s: number; timeout_min_s: number; timeout_max_s: number; image_max_side: number; max_images_per_call: number; use_disk_cache: boolean;
+    provider_options?: { iara: { max_concurrent: number; rate_limit_max_wait_s: number } };
+  };
+  batch: { kind: string; batch_collect_window_s: number; batch_poll_interval_s: number; batch_max_hours: number };
+}
+
+/** US$ por milhão de tokens. */
+export interface ModelPrice { input: number; output: number; cache_write: number; cache_read: number }
+export interface CostsConfig { costs: { usd_brl_rate: number; batch_discount: number; prices: Record<string, ModelPrice> } }
+
+export interface QualityConfig {
+  validation: { dataset: string; accuracy_min: number; kappa_min: number; finding_f1_min: number; score_error_max: number; bootstrap_samples: number };
+  admin: { session_hours: number; max_failed_logins: number; lockout_minutes: number };
+}
+
+/** O que a página de modelos precisa para montar as escolhas (nomes de variáveis, nunca as chaves). */
+export interface AdminModelsInfo {
+  options: ModelOption[];
+  keyed_providers: string[];
+  credentials: Record<string, string[]>;
+  tasks: string[];
+  image_tasks: string[];
+}
+export type AdminPrompts = Record<string, string>;
+
+export interface AdminSections {
+  rubric: RubricConfig;
+  checklists: ChecklistsConfig;
+  catalog: CatalogConfig;
+  ui: UiConfig;
+  bdi: BdiConfig;
+  waiver: WaiverConfig;
+  models: ModelsConfig;
+  execution: ExecutionConfig;
+  costs: CostsConfig;
+  quality: QualityConfig;
+}
+
 export interface AdminOverview {
-  sections: { rubric: SectionState<RubricConfig>; checklists: SectionState<ChecklistsConfig>; catalog: SectionState<CatalogConfig>; ui?: SectionState<UiConfig> };  // ui: ausente em servidor antigo
+  sections: { [K in keyof AdminSections]: SectionState<AdminSections[K]> };
+  /** seção que não pôde ser lida (ex.: planilha de BDI fora do formato) → motivo */
+  errors: Partial<Record<AdminSection, string>>;
+  /** agências da base por região */
+  bdi_agencies: Record<string, number>;
+  models: AdminModelsInfo;
+  prompts: AdminPrompts;
   catalog: {
     categories: (Required<Option> & { tickets: number; usage: CatalogUsage; symptoms_seen: string[] })[];
     symptoms: (Required<Option> & { tickets: number; usage: CatalogUsage })[];
@@ -1403,10 +1468,10 @@ export interface AdminUser {
   last_login: string | null;
 }
 
-export type AdminSection = "rubric" | "checklists" | "catalog" | "ui";
+export type AdminSection = keyof AdminSections;
 
 /** Revisão da API que este front-end espera (atest/api.py: PANEL_API). */
-export const PANEL_API = 12;
+export const PANEL_API = 13;
 export const serverOutdated = (c: AppSettings | null) => !!c && (c.panel_api ?? 0) < PANEL_API;
 
 const TOKEN_KEY = "atest.admin.token";

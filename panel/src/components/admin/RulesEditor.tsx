@@ -1,17 +1,23 @@
-import { ChevronDown, Lock, RotateCcw, ShieldAlert, Undo2 } from "lucide-react";
+import { ChevronDown, Lock, RotateCcw, ShieldAlert, Undo2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { FindingTypeConfig, RelatedTicketsRule, RubricConfig } from "../../api";
+import type { CatalogConfig, FindingTypeConfig, RelatedTicketsRule, RubricConfig } from "../../api";
 import { pts, REC, SEVERITY, VALIDATIONS, VALIDATION_LABEL, VALIDATION_SHORT } from "../../format";
 import { BandScale } from "../ScoreBreakdown";
 import { InfoBox } from "../ui/InfoBox";
 import { Switch } from "../ui/Switch";
 import { InfoTip } from "../ui/Tooltip";
+import { NumberField } from "./SettingRow";
 
 interface Props {
   data: RubricConfig;
   base: RubricConfig;
   onChange: (next: RubricConfig) => void;
 }
+
+const CAUSE: Record<string, { label: string; hint: string }> = {
+  vandalism: { label: "Vandalismo", hint: "Costuma pedir boletim de ocorrência." },
+  natural_disaster: { label: "Desastre natural", hint: "Costuma ir para o seguro." },
+};
 
 const AMOUNT: Record<string, string> = { item: "Linha inteira", excess: "Só o excedente", none: "—" };
 const EXTENT: Record<string, string> = {
@@ -274,7 +280,7 @@ function Absorbs({ name, value, options, disabled, onChange }: { name: string; v
 }
 
 /** Régua do score: pesos, descontos, faixas, confiança e tolerâncias. */
-export function ScoreRubricEditor({ data, base, onChange }: Props) {
+export function ScoreRubricEditor({ data, base, onChange, catalog }: Props & { catalog: CatalogConfig }) {
   const sum = VALIDATIONS.reduce((s, v) => s + (data.weights[v] || 0), 0);
   const approve = data.bands.find((b) => b.recommendation === "approve")?.score_min ?? 85;
   const caveats = data.bands.find((b) => b.recommendation === "approve_with_caveats")?.score_min ?? 70;
@@ -356,7 +362,7 @@ export function ScoreRubricEditor({ data, base, onChange }: Props) {
         <p className="mb-3 text-[13px] text-muted">Limites das checagens feitas por regra (sem o modelo).</p>
         <div className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
           {([
-            ["price_tolerance_pct", "Tolerância sobre o preço contratado", "%", "Acima do preço do contrato + tolerância vira “Preço acima do preço contratado”. A LPU não usa tolerância: o limite é o preço LPU × BDI da região (data/references/bdi)."],
+            ["price_tolerance_pct", "Tolerância sobre o preço contratado", "%", "Acima do preço do contrato + tolerância vira “Preço acima do preço contratado”. A LPU não usa tolerância: o limite é o preço LPU × BDI, em BDI por região."],
             ["market_price_tolerance_pct", "Tolerância sobre o preço de mercado", "%", "Preço até N% acima de um anúncio ou cotação anexada não é apontado: cobre a margem do fornecedor sobre o varejo."],
             ["max_amount_at_issue_for_approve_pct", "Valor em questão que impede aprovar direto", "%", "Acima desta fração do orçamento em questão, uma nota que aprovaria vira “Aprovar com ressalvas” (0 desliga)."],
             ["max_amount_at_issue_for_caveats_pct", "Valor em questão que devolve ao fornecedor", "%", "A partir desta fração do orçamento em questão, o chamado volta ao fornecedor qualquer que seja a nota (0 desliga)."],
@@ -377,8 +383,61 @@ export function ScoreRubricEditor({ data, base, onChange }: Props) {
               </span>
             </label>
           ))}
+          <div className="flex items-center justify-between gap-3 md:col-span-2">
+            <span className="flex items-center gap-1">Recortes da comparação de fotos <InfoTip size={12} text="Cada foto antiga também é comparada com as bordas cortadas nestas proporções, para achar a mesma foto reenviada com recorte. Mais valores acham mais casos e deixam a primeira comparação mais lenta." /></span>
+            <span className="flex flex-wrap items-center justify-end gap-1.5">
+              {data.hash_crops.map((c, i) => (
+                <span key={i} className="flex items-center gap-1 rounded-full bg-paper py-0.5 pl-1 pr-1.5">
+                  <NumberField value={Math.round(c * 1000) / 10} label={`Recorte ${i + 1}`} min={0.1} max={39.9} width="w-14" changed={c !== base.hash_crops[i]}
+                    onChange={(v) => v !== null && onChange({ ...data, hash_crops: data.hash_crops.map((x, k) => (k === i ? Math.round(v * 10) / 1000 : x)) })} />%
+                  <button onClick={() => onChange({ ...data, hash_crops: data.hash_crops.filter((_, k) => k !== i) })} aria-label={`Remover o recorte ${i + 1}`} className="rounded-full p-0.5 text-muted hover:text-bad"><X size={12} /></button>
+                </span>
+              ))}
+              {data.hash_crops.length < 6 && <button onClick={() => onChange({ ...data, hash_crops: [...data.hash_crops, 0.15] })} className="rounded-md px-1.5 py-0.5 text-[13px] font-medium text-blueprint hover:bg-blueprint-soft">+ recorte</button>}
+            </span>
+          </div>
         </div>
       </section>
+
+      {data.special_causes && (
+        <section className="rounded-xl border border-line bg-sheet p-5">
+          <h3 className="font-semibold">Causas especiais</h3>
+          <p className="mb-3 text-[13px] text-muted">
+            Vandalismo e desastre natural têm tratamento próprio. Diga quais categorias e sintomas do cadastro indicam cada causa: se as evidências mostrarem outra, entra o apontamento
+            de <b>causa com categoria ou sintoma errados</b>. Um código vale também para os que o contêm (<span className="font-mono">vandalismo</span> cobre <span className="font-mono">vandalismo_depredacao</span>).
+          </p>
+          <div className="grid gap-5 md:grid-cols-2">
+            {Object.entries(data.special_causes).map(([cause, codes]) => {
+              const setCodes = (next: string[]) => onChange({ ...data, special_causes: { ...data.special_causes, [cause]: next } });
+              const options = [
+                ...catalog.categories.filter((c) => c.enabled !== false).map((c) => ({ value: c.value, label: `${c.label} (categoria)` })),
+                ...catalog.symptoms.filter((s) => s.enabled !== false).map((s) => ({ value: s.value, label: `${s.label} (sintoma)` })),
+              ].filter((o, i, all) => !codes.includes(o.value) && all.findIndex((x) => x.value === o.value) === i);
+              const matches = (code: string) => [...catalog.categories, ...catalog.symptoms].some((e) => `_${e.value}_`.includes(`_${code}_`));
+              return (
+                <div key={cause}>
+                  <h4 className="text-sm font-medium">{CAUSE[cause]?.label ?? cause}{diff(codes, base.special_causes?.[cause]) && <span className="ml-2 rounded bg-blueprint-soft px-1.5 text-[11px] font-semibold text-blueprint">alterado no portal</span>}</h4>
+                  <p className="mb-2 text-[12px] text-muted">{CAUSE[cause]?.hint}</p>
+                  <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+                    {codes.map((c) => (
+                      <span key={c} className={`flex items-center gap-1 rounded-full py-0.5 pl-2 pr-1 ${matches(c) ? "bg-blueprint-soft text-blueprint" : "bg-[#fdf1dc] text-warn"}`} title={matches(c) ? c : `${c}: nenhum item do cadastro tem este código`}>
+                        {[...catalog.categories, ...catalog.symptoms].find((e) => e.value === c)?.label ?? c}
+                        <button onClick={() => setCodes(codes.filter((x) => x !== c))} aria-label={`Remover ${c}`} className="rounded-full p-0.5 hover:bg-ink/10"><X size={11} /></button>
+                      </span>
+                    ))}
+                    <select value="" onChange={(e) => e.target.value && setCodes([...codes, e.target.value])} aria-label={`Incluir categoria ou sintoma em ${CAUSE[cause]?.label ?? cause}`}
+                      className="max-w-56 rounded-full border border-dashed border-line bg-sheet px-2 py-0.5 text-muted hover:border-blueprint">
+                      <option value="">+ categoria ou sintoma</option>
+                      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                    </select>
+                  </div>
+                  {!codes.length && <p className="mt-1 text-[12px] text-warn">Sem nenhum código, esta causa deixa de ser conferida pela categoria.</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {data.related_tickets && base.related_tickets && (() => {
         const rel = data.related_tickets!;

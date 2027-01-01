@@ -33,6 +33,8 @@ para o preço contratado.
 - Agência fora da base de agências, ou região sem BDI para a esteira: vale o preço LPU puro (BDI 1,00), com uma observação
   no parecer.
 - O parecer grava o BDI usado (região, esteira e fator) e, em cada item, o preço LPU puro e o fator aplicado.
+- O portal (Configuração › BDI por região) ajusta os fatores por cima da planilha, com histórico; este arquivo não muda. Um
+  fator ajustado no portal vale mesmo que a planilha mude depois, até usar **Restaurar padrão**.
 - Os fatores e as agências que vêm no repositório são de exemplo: troque pelos das bases oficiais.
 
 ## contratos/

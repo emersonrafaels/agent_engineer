@@ -292,9 +292,22 @@ página e `.json` para abrir numa página já publicada. A página é HTML, CSS 
 
 A aba **Configuração** do painel é o portal para manter as regras sem editar arquivo: checklist mínimo por esteira × categoria × tipo de manutenção × etapa (ativar/desativar regras e exigências, criar regras, ajustar os tipos de anexo aceitos), regras de apontamento (ativar/desativar, severidade, fase, trava, redução de confiança; ativação e severidade também por esteira SETA/SISR), régua do score (pesos, descontos, faixas, confiança, tolerâncias), cadastro de categorias, sintomas e locais (incluir, renomear, ligar, desativar; apagar só o que não tem uso), além de consulta à LPU.
 
+| Página | O que também dá para mudar no portal |
+|---|---|
+| **Checklist mínimo** | Documentos não cobrados do chamado sem nenhuma imagem |
+| **Régua do score** | Categorias e sintomas que indicam vandalismo ou desastre natural; recortes da comparação de fotos |
+| **BDI por região** | Fator de cada região e esteira (1 a 5), por cima de `data/references/bdi/bdi.xlsx`; incluir e tirar região |
+| **Modelos e provedores** | Modelo principal, rápido, por tarefa e de contingência; provedores do seletor; formato de envio da IARA |
+| **Limites de execução** | Fase padrão, chamados em paralelo, esforço, tempos limite, novas tentativas, imagens por chamada, cache, síncrono ou lote, cota da IARA |
+| **Custos** | Cotação do dólar, desconto do lote e preço de cada modelo |
+| **Qualidade e acesso** | Mínimos do portão da Validação; duração da sessão e bloqueio de login |
+| **Prompts** | Só leitura: o texto muda em `config/prompts.toml` |
+
+Nessas páginas (menos a régua), o portal guarda **só o que difere do arquivo** e vence o TOML e a variável de ambiente; o resto continua seguindo o arquivo. Ficam só em arquivo: chaves de API, usuários iniciais, modo de execução (simulado ou API), pastas, endereço e porta, logs, ambiente da IARA, LPU e base de agências. A lista com o motivo está em **Configuração › Visão geral**. Código: `atest/adapters/outbound/portal_settings.py`.
+
 - **Acesso:** usuário e senha (PBKDF2; sessão em token que expira em `admin.session_hours`; bloqueio temporário após `admin.max_failed_logins` erros). O primeiro usuário vem de `[default.admin].seed_users` em `config/settings.toml`, que guarda só o hash. Troque a senha inicial pelo próprio portal (Usuários e senha).
-- **Como as mudanças valem:** cada "Salvar" exige um motivo e grava uma versão completa da seção no banco (`config_versions`). A configuração efetiva é a dos TOML com a última versão por cima; os arquivos em `config/` continuam sendo o padrão de fábrica ("Restaurar padrão"). O histórico mostra autor, motivo e o resumo do que mudou, e permite voltar a qualquer versão.
-- **Rastreabilidade:** a assinatura da configuração (gravada em cada parecer e em cada rodada de validação) inclui régua, checklist e cadastro; a versão da régua ganha o sufixo `+portal.N`. `python main.py` (lote e validação) também aplica as versões salvas.
+- **Como as mudanças valem:** cada "Salvar" exige um motivo e grava uma versão da seção no banco (`config_versions`). A configuração efetiva é a dos TOML com a última versão por cima; os arquivos em `config/` continuam sendo o padrão de fábrica ("Restaurar padrão"). O histórico mostra autor, motivo e o resumo do que mudou, e permite voltar a qualquer versão.
+- **Rastreabilidade:** a assinatura da configuração (gravada em cada parecer e em cada rodada de validação) inclui régua, checklist, cadastro, BDI ajustado, modelos e os limites que mudam a análise (fase, esforço, tamanho da imagem); custos e acesso não entram; a versão da régua ganha o sufixo `+portal.N`. `python main.py` (lote e validação) também aplica as versões salvas.
 
 ## Contrato de entrada
 
