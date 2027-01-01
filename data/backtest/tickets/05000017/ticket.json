@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000017",
+  "workstream": "SISR",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "cctv",
+  "symptom": "degraded_image",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "corredor"
+  },
+  "supplier": {
+    "name": "Fornecedor Lambda Monitoramento Ltda.",
+    "cnpj": "11.222.333/0001-44"
+  },
+  "requested_scope": "Câmera do corredor com imagem desfocada: limpeza e ajuste de foco.",
+  "quoted_value": 2760.0,
+  "dates": {
+    "opening": "2026-06-02",
+    "supplier_submission": "2026-06-07",
+    "manager_review": "2026-06-08",
+    "closing": "2026-06-16"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_LAM-V0017.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7628,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-07"
+    },
+    {
+      "file_name": "IMG_20260603_084240.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 178010,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-07"
+    },
+    {
+      "file_name": "IMG_20260606_091920.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 243969,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-07"
+    },
+    {
+      "file_name": "IMG_20260606_101243.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 171002,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-07"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0602",
+  "actual_decision": "return_to_supplier"
+}

@@ -61,5 +61,24 @@ categorias vale para todas.
   Um nome novo ganha um código gerado a partir do nome (`Porta de vidro` → `porta_de_vidro`): renomear um item na base
   cria outro código, então corrija o nome no TOML junto se quiser manter o código.
 - Item do TOML que sai da base fica desativado: some das listas, mas chamados antigos continuam mostrando o nome.
-- O portal de configuração (Categorias, sintomas e locais) continua gravando alterações por cima da base.
+- O portal de configuração (Categorias, sintomas e locais) continua gravando alterações por cima da base. Se a base mudar
+  depois de uma gravação do portal, o que foi ajustado no portal fica e o resto segue a base nova.
 - Sem o arquivo, vale o cadastro de `config/catalog.toml`.
+
+### Trocar a base de categorias
+
+1. Confira a base nova antes de instalar. O comando não grava nada:
+
+   ```bash
+   python main.py --check-catalog caminho/nova_base.xlsx
+   ```
+
+   Ele mostra os erros da planilha, o que fica, entra e sai, e os checklists e contratos presos a categorias que saem.
+2. Mova a base atual para `categorias/anteriores/AAAA-MM-DD.xlsx` (data da troca). É essa pasta que mantém os nomes dos
+   chamados antigos: categorias, sintomas e locais que só existiam ali ficam desativados, mas continuam legíveis.
+3. Salve a nova como `categorias/catalogo.xlsx` e reinicie o painel.
+4. Refaça em Configuração › Checklist os checklists próprios das categorias que mudaram de nome. Sem isso, elas usam o
+   checklist geral. Nos contratos, acrescente as categorias novas.
+
+Depois da troca, o formulário de novo chamado oferece só a base nova. O lote por planilha aceita também nomes da base
+anterior, com um aviso na linha, para importar chamados do passado.

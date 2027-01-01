@@ -1,6 +1,6 @@
-import { ChevronRight, Lock, ShieldAlert, Undo2 } from "lucide-react";
+import { CameraOff, ChevronRight, Lock, ShieldAlert, Undo2 } from "lucide-react";
 import type { Assessment, RubricInfo } from "../api";
-import { discountText, findingLabel, GLOSSARY, REC, VALIDATIONS, VALIDATION_LABEL, explainFindings, pts } from "../format";
+import { discountText, findingLabel, GLOSSARY, REC, VALIDATIONS, VALIDATION_LABEL, explainFindings, pts, rubricFor, withoutPhotos } from "../format";
 import { InfoTip, Tooltip } from "./ui/Tooltip";
 import type { ExplainKind } from "./ExplainDialog";
 
@@ -10,8 +10,10 @@ const gradeColor = (g: number) => (g >= 85 ? "var(--color-ok)" : g >= 70 ? "var(
  * Mostra a conta inteira do score: cada validação começa em 100, perde os descontos dos apontamentos,
  * e entra no score com o seu peso. Embaixo, a régua de faixas com o score posicionado.
  */
-export function ScoreBreakdown({ p, rubric, onExplain }: { p: Assessment; rubric: RubricInfo; onExplain?: (kind: ExplainKind) => void }) {
+export function ScoreBreakdown({ p, rubric: current, onExplain }: { p: Assessment; rubric: RubricInfo; onExplain?: (kind: ExplainKind) => void }) {
   if (p.score === null || !p.grades) return null;
+  const rubric = rubricFor(p, current);
+  const noPhotos = withoutPhotos(p);
   const totalWeight = VALIDATIONS.reduce((s, v) => s + rubric.weights[v], 0) || 100;
   const impacts = explainFindings(p.findings, rubric);
   const locked = p.findings.some((f) => f.lock);
@@ -19,8 +21,8 @@ export function ScoreBreakdown({ p, rubric, onExplain }: { p: Assessment; rubric
   // falta do fornecedor (régua v9): volta ao fornecedor qualquer que seja a faixa
   const supplierGap = !locked && p.recommendation === "return_to_supplier" && /fornecedor precisa ajustar/.test(p.recommendation_reason);
 
-  const rows = VALIDATIONS.map((v) => {
-    const grade = p.grades![v];
+  const rows = VALIDATIONS.filter((v) => v !== "photos" || !noPhotos).map((v) => {
+    const grade = p.grades![v] ?? 0;
     const weight = rubric.weights[v];
     const discounts = p.findings.map((f, k) => ({ f, imp: impacts[k] })).filter((x) => x.f.validation === v && x.imp.gradePts > 0);
     const absorbed = p.findings.map((f, k) => ({ f, imp: impacts[k] })).filter((x) => x.f.validation === v && x.imp.absorbedBy);
@@ -34,8 +36,8 @@ export function ScoreBreakdown({ p, rubric, onExplain }: { p: Assessment; rubric
           <div key={r.v} className="rounded-xl border border-line bg-paper/40 p-4">
             <div className="flex items-baseline justify-between gap-2 text-sm">
               <span className="font-semibold">{VALIDATION_LABEL[r.v]}</span>
-              <Tooltip content={`Esta validação vale ${r.weight}% do score. Nota ${r.grade} × ${r.weight}% = ${pts(r.contribution)} pontos.`}>
-                <span className="cursor-help rounded-full bg-sheet px-2 py-0.5 text-[12px] text-muted ring-1 ring-line">peso {r.weight}%</span>
+              <Tooltip content={`Esta validação vale ${pts(r.weight)}% do score. Nota ${r.grade} × ${pts(r.weight)}% = ${pts(r.contribution)} pontos.`}>
+                <span className="cursor-help rounded-full bg-sheet px-2 py-0.5 text-[12px] text-muted ring-1 ring-line">peso {pts(r.weight)}%</span>
               </Tooltip>
             </div>
 
@@ -67,6 +69,13 @@ export function ScoreBreakdown({ p, rubric, onExplain }: { p: Assessment; rubric
             )}
           </div>
         ))}
+        {noPhotos && (
+          <div className="rounded-xl border border-dashed border-line p-4 text-sm">
+            <div className="flex items-center gap-1.5 font-semibold"><CameraOff size={16} className="text-muted" /> {VALIDATION_LABEL.photos}</div>
+            <p className="mt-2 font-medium">Não avaliada: chamado sem fotos</p>
+            <p className="mt-1 text-[13px] text-muted">Não entra no score. O peso dela foi dividido entre Escopo e Orçamento, na proporção de cada um.</p>
+          </div>
+        )}
       </div>
 
       {/* a soma ponderada */}
@@ -74,7 +83,7 @@ export function ScoreBreakdown({ p, rubric, onExplain }: { p: Assessment; rubric
         <span className="text-muted">Score =</span>
         {rows.map((r, k) => (
           <span key={r.v} className="flex items-center gap-2">
-            <Tooltip content={`${VALIDATION_LABEL[r.v]}: nota ${r.grade} × peso ${r.weight}%`}>
+            <Tooltip content={`${VALIDATION_LABEL[r.v]}: nota ${r.grade} × peso ${pts(r.weight)}%`}>
               <span className="cursor-help rounded-md bg-sheet px-2 py-0.5 font-semibold tabular-nums ring-1 ring-line">{pts(r.contribution)}</span>
             </Tooltip>
             <span className="text-[11px] text-muted">{r.v === "scope" ? "escopo" : r.v === "quote" ? "orçamento" : "fotos"}</span>

@@ -116,6 +116,21 @@ class PipelineSettings(_Section):
         default_factory=list,
         description="conjuntos fora da comparação com chamados da mesma agência (agência e data sorteadas pelo gerador)",
     )
+    documents_waived_without_images: list[AttachmentCategory] = Field(
+        default_factory=list,
+        description="documentos que o checklist não cobra quando o chamado não tem nenhuma imagem (vazio = cobra todos)",
+    )
+
+    @field_validator("documents_waived_without_images")
+    @classmethod
+    def _only_documents(cls, v: list[AttachmentCategory]) -> list[AttachmentCategory]:
+        """Só documentos: foto tem a própria chave (checklists.photos_required) e sem orçamento não há o que analisar."""
+        for c in v:
+            if not c.value.endswith("_doc") or c.value == "quote_doc":
+                raise ValueError(
+                    f"{c.value} não pode ser dispensado aqui: use completion_certificate_doc, technical_report_doc ou outro documento"
+                )
+        return v
 
 
 class BatchSettings(_Section):
@@ -385,11 +400,18 @@ def after_service_only(requirement: ChecklistRequirement) -> bool:
     )
 
 
+def asks_for_photo(requirement: ChecklistRequirement) -> bool:
+    """A exigência pode ser cumprida com uma foto (do problema, do serviço, do equipamento, da tela...)?"""
+    return any(c.value.endswith("_photo") for c in requirement.accepted)
+
+
 class Checklists(_Section):
     """Checklists mínimos (config/checklists.toml)."""
 
     attachment_categories: dict[str, str]
     rules: list[ChecklistRule]
+    # False: chamado sem NENHUMA foto passa pelas validações que não dependem de foto (com foto, tudo vale)
+    photos_required: bool = False
 
     def requirements(
         self, category: str, maintenance: str, moment: str, workstream: str = "*"
@@ -553,6 +575,7 @@ class Settings(BaseModel):
             ),
             "phase": self.pipeline.phase,
             "related_skip_datasets": sorted(self.pipeline.related_skip_datasets),
+            "documents_waived_without_images": sorted(self.pipeline.documents_waived_without_images),
         }
         # sort_keys=True: a mesma configuração gera sempre o mesmo texto, independentemente da ordem das chaves.
         return hashlib.sha256(

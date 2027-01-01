@@ -78,7 +78,7 @@ interface Props {
  */
 export function QuickView({ p, rubric, flagged, shown, links, onCompare, onExplain, goTo, unfounded, toggleUnfounded, openDetail, copy, copied, duplicateBanners }: Props) {
   const rec = REC[p.recommendation];
-  const missing = p.checklist.requirements.filter((r) => !r.met);
+  const missing = p.checklist.requirements.filter((r) => !r.met && !r.waived);
   const { lead, body } = splitLead(p.summary);
   const norm = (s: string) => s.toLowerCase().replace(/^recomendo\s+/, "").replace(/[.:!]+$/, "").trim();
   const showLead = lead && norm(lead) !== norm(rec.label);

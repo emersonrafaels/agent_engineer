@@ -36,8 +36,10 @@ from quotes import make_xlsx  # noqa: E402
 from render import finish, illegible  # noqa: E402
 from rescore_ground_truth import VAGUE_SCOPE_OPTIONAL  # noqa: E402
 
+from atest.application.settings import asks_for_photo  # noqa: E402
 from atest.attachments import distance, hashes_with_crops  # noqa: E402
 from atest.config import load_settings  # noqa: E402
+from atest.domain import ValidationResult  # noqa: E402
 from atest.score import ScoreCalculator  # noqa: E402
 
 CFG = load_settings()
@@ -1031,6 +1033,12 @@ class ValidationGenerator:
                     for c in r.accepted
                 )
             ]
+        # sem nenhuma foto, a exigência de foto não conta como falta ([checklists] photos_required = false)
+        no_photos = not photos and not CFG.checklists.photos_required
+        if no_photos:
+            photo_ids = {r.id for r in requirements(m) if asks_for_photo(r)}
+            missing = [i for i in missing if i not in photo_ids]
+        returned = bool(missing)
         cctv = _cctv(rnd)
         hour = 8
         photo_day = {
@@ -1252,7 +1260,7 @@ class ValidationGenerator:
 
         # ---- gabarito: aplica a régua aos defeitos
         kinds: list[str] = []
-        if "checklist" in defects:
+        if returned:
             recommendation, score, grades, confidence = (
                 "checklist_returned",
                 None,
@@ -1292,12 +1300,14 @@ class ValidationGenerator:
                 if "quantity_above_expected" in tps:
                     exc += (qty - r["qmax"]) * unit
                 at_issue += min(exc, qty * unit)
-        if "checklist" not in defects:
+        if not returned:
             # a régua decide o gabarito; o valor em questão entra pelo apontamento de valor relevante
             scorer = ScoreCalculator(rubric)
             quote_total = sum(qty * unit for _d, _u, qty, unit, _r in items)
             kinds, res = scorer.expected(
-                kinds, 100 * at_issue / quote_total if quote_total else 0.0
+                kinds,
+                100 * at_issue / quote_total if quote_total else 0.0,
+                skipped=frozenset({ValidationResult.PHOTOS}) if no_photos else frozenset(),
             )
             recommendation, score, confidence = (
                 res.recommendation.value,
@@ -1336,7 +1346,7 @@ class ValidationGenerator:
                 for n, (d, un, qt, u, r) in enumerate(items, 1)
             ],
             "attachments": rot,
-            "checklist_ok": "checklist" not in defects,
+            "checklist_ok": not returned,
             "missing": missing,
             "findings": kinds,
             "optional": optional,

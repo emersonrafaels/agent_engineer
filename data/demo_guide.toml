@@ -314,14 +314,16 @@ note = "Nas últimas análises no modo API deu Aprovar com ressalvas (85 a 94), 
 id = "04168903"
 group = "real"
 title = "Lâmpada queimada do hall dos caixas eletrônicos"
-expect = ["checklist_returned"]
+expect = ["approve", "approve_with_caveats"]
 findings = []
 show = [
-  "Sem fotos: volta no checklist mínimo antes da análise (falta a foto do problema).",
-  "Mostre a tela do checklist e o que falta.",
+  "Sem fotos: no checklist, a foto do problema aparece como não cobrada e a análise segue.",
+  "No score, a nota de Fotos aparece como não avaliada, e o peso dela vai para Escopo e Orçamento.",
+  "Escopo, itens, quantidades e preços foram conferidos: 2 lâmpadas LED T8, mão de obra e visita, pela LPU.",
   "É o chamado mais antigo do duplicado 04175207.",
 ]
 linked = ["04175207"]
+note = "Esperado pela regra de chamado sem fotos; ainda não rodado no modo API com ela. Com Exigir fotos ligado (Configuração, Checklist), volta no checklist."
 
 # muitas fotos (100+)
 

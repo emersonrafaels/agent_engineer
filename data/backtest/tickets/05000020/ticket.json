@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000020",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "waterproofing",
+  "symptom": "moisture_infiltration",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Delta Impermeabilizações Ltda.",
+    "cnpj": "45.678.901/0001-23"
+  },
+  "requested_scope": "Infiltração no forro do backoffice: tratar a origem e recompor o forro de gesso (aprox. 4 m²).",
+  "quoted_value": 792.0,
+  "dates": {
+    "opening": "2026-07-01",
+    "supplier_submission": "2026-07-06",
+    "manager_review": "2026-07-07",
+    "closing": "2026-07-15"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_DEL-V0020.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7672,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-06"
+    },
+    {
+      "file_name": "IMG_20260702_081032.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 210604,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-06"
+    },
+    {
+      "file_name": "IMG_20260705_095154.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 94254,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-06"
+    },
+    {
+      "file_name": "IMG_20260706_172700.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 124175,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-06"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0701",
+  "actual_decision": "approve"
+}

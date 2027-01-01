@@ -132,7 +132,7 @@ class AnalysisContext:
 
         Returns:
             Dicionário serializável em JSON com os campos de `ScoreResult`, `findings`, `amount_at_issue`,
-            `amount_at_issue_pct`, `observations`, `rationale` e `moment` (etapa do chamado).
+            `amount_at_issue_pct`, `observations`, `rationale`, `moment` (etapa do chamado) e `without_photos`.
         """
         assert self.score is not None
         return {
@@ -143,6 +143,7 @@ class AnalysisContext:
             "observations": self.observations(),
             "rationale": self.rationale(),
             "moment": self.ticket.data.moment.value,
+            "without_photos": getattr(self.ticket.data, "without_photos", False),
         }
 
     def rationale(self) -> list[str]:

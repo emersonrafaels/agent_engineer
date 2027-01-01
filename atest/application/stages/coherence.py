@@ -195,14 +195,15 @@ class CoherenceStage(AnalysisStage):
         """Descarta sugestões que não estão no cadastro (o modelo às vezes escreve o nome em vez do código) e a
         sugestão igual ao que o chamado já tem."""
         catalog = current_catalog()
+        # só o que está ativo: item de um cadastro anterior não pode ser sugerido
         by_label = {
-            kind: {e.label.casefold(): e.value for e in catalog.entries(kind)}
+            kind: {e.label.casefold(): e.value for e in catalog.entries(kind) if e.enabled}
             for kind in ("categories", "symptoms")
         }
 
         def code(kind: str, value: str) -> str:
             value = value.strip()
-            if value in catalog.codes(kind):
+            if catalog.active(kind, value):
                 return value
             return by_label[kind].get(value.casefold(), "")
 
@@ -234,7 +235,10 @@ class CoherenceStage(AnalysisStage):
             blocks.append("ITENS DO ORÇAMENTO: nenhum lido")
         blocks.append(self.photos_text(ctx))
         blocks.append(self.documents_text(ctx))
-        blocks.append(self.catalog_text(ticket.workstream.value, ticket.category.value))
+        blocks.append(
+            self.catalog_text(ticket.workstream.value, ticket.category.value)
+            + self.former_text(ticket.category, ticket.symptom)
+        )
         return "\n\n".join(b for b in blocks if b)
 
     @staticmethod
@@ -242,6 +246,8 @@ class CoherenceStage(AnalysisStage):
         pa = ctx.photo_analysis
         if pa is None:
             return "FOTOS: não analisadas"
+        if getattr(ctx.ticket.data, "without_photos", False):
+            return "FOTOS: o chamado não tem fotos (não é falha do fornecedor)"
         names = {p.index: p.name for p in ctx.photos}
         lines = [f"Leitura de conjunto: {pa.problem_assessment}"]
         for p in pa.photos[:MAX_PHOTOS]:
@@ -279,6 +285,23 @@ class CoherenceStage(AnalysisStage):
             lines += [f"    divergência: {x}" for x in d.divergences]
         return "DOCUMENTOS:\n" + "\n".join(lines)
 
+    @staticmethod
+    def former_text(category, symptom) -> str:
+        """Aviso para chamado do passado: a categoria ou o sintoma saiu do cadastro, e isso não é erro de classificação."""
+        catalog = current_catalog()
+        former = [
+            f'{one} "{item.label}"'
+            for kind, one, item in (("categories", "a categoria", category), ("symptoms", "o sintoma", symptom))
+            if not catalog.active(kind, item.value)
+        ]
+        if not former:
+            return ""
+        return (
+            f"\n\nCHAMADO DE UM CADASTRO ANTERIOR: {' e '.join(former)} não está nas listas acima porque o cadastro mudou "
+            "depois que o chamado foi aberto. Isso não é erro de classificação: julgue pelo significado do nome e só diga "
+            "que não serve se ele contradiz o problema."
+        )
+
     def catalog_text(self, workstream: str, category: str) -> str:
         """Categorias da esteira e sintomas da categoria do chamado (e os genéricos), com as causas especiais."""
         catalog = current_catalog()
@@ -292,8 +315,11 @@ class CoherenceStage(AnalysisStage):
             for e in catalog.symptoms
             if e.enabled and (not e.categories or category in e.categories)
         ]
+        # códigos do cadastro em uso que indicam cada causa; sem nenhum, os da régua
+        in_use = [e.value for e in (*cats, *syms)]
         special = [
-            f"- {CAUSE_PT.get(cause, cause)}: {', '.join(codes)}"
+            f"- {CAUSE_PT.get(cause, cause)}: "
+            + ", ".join([v for v in in_use if self.rubric.cause_of(v, "") == cause] or codes)
             for cause, codes in self.rubric.special_causes.items()
         ]
         return (

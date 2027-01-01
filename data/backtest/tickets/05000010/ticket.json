@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000010",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "waterproofing",
+  "symptom": "moisture_infiltration",
+  "branch": {
+    "code": "0731",
+    "name": "Ag. Vila Prudente",
+    "environment": "copa"
+  },
+  "supplier": {
+    "name": "Fornecedor Delta Impermeabilizações Ltda.",
+    "cnpj": "45.678.901/0001-23"
+  },
+  "requested_scope": "Forro de gesso da copa manchado e com mofo por causa de infiltração. Resolver o vazamento de água e refazer o forro, cerca de 5 m².",
+  "quoted_value": 990.0,
+  "dates": {
+    "opening": "2026-03-23",
+    "supplier_submission": "2026-03-29",
+    "manager_review": "2026-03-30",
+    "closing": "2026-04-01"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_DEL-V0010.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7684,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-29"
+    },
+    {
+      "file_name": "IMG_20260324_083821.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 155096,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-29"
+    },
+    {
+      "file_name": "IMG_20260328_091354.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 89497,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-29"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-0731-0323",
+  "actual_decision": "approve"
+}

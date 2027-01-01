@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000011",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "electrical",
+  "symptom": "electrical_failure",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Eta Elétrica e Manutenção Ltda.",
+    "cnpj": "78.901.234/0001-56"
+  },
+  "requested_scope": "Substituir 4 tomadas danificadas no backoffice, uma com sinais de queima.",
+  "quoted_value": 252.0,
+  "dates": {
+    "opening": "2026-04-08",
+    "supplier_submission": "2026-04-11",
+    "manager_review": "2026-04-12",
+    "closing": "2026-04-17"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_ETA-V0011.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7597,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-11"
+    },
+    {
+      "file_name": "IMG_20260409_082237.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 162642,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-11"
+    },
+    {
+      "file_name": "IMG_20260410_094627.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 98151,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-11"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0408",
+  "actual_decision": "approve"
+}

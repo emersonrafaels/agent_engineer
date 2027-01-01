@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000015",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "waterproofing",
+  "symptom": "moisture_infiltration",
+  "branch": {
+    "code": "5310",
+    "name": "Salvador Pituba",
+    "environment": "copa"
+  },
+  "supplier": {
+    "name": "Fornecedor Delta Impermeabilizações Ltda.",
+    "cnpj": "45.678.901/0001-23"
+  },
+  "requested_scope": "Infiltração no forro da copa: tratar a origem e recompor o forro de gesso (aprox. 6 m²).",
+  "quoted_value": 1674.42,
+  "dates": {
+    "opening": "2026-05-12",
+    "supplier_submission": "2026-05-15",
+    "manager_review": "2026-05-16",
+    "closing": "2026-05-22"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_DEL-V0015.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7676,
+      "sent_by": "supplier",
+      "data_upload": "2026-05-15"
+    },
+    {
+      "file_name": "IMG_20260513_081821.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 212451,
+      "sent_by": "supplier",
+      "data_upload": "2026-05-15"
+    },
+    {
+      "file_name": "IMG_20260514_092542.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 88936,
+      "sent_by": "supplier",
+      "data_upload": "2026-05-15"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-5310-0512",
+  "actual_decision": "approve_with_caveats"
+}

@@ -54,7 +54,7 @@ CATALOG_PT = {
     "symptoms": ("sintoma", "sintomas"),
     "locations": ("local", "locais"),
 }
-CODE = re.compile(r"^[a-z0-9_]{2,40}$")
+CODE = re.compile(r"^[a-z0-9_]{1,60}$")
 PBKDF2_ITERATIONS = 390_000
 USERNAME = re.compile(r"^[a-z0-9._-]{3,40}$")
 
@@ -398,7 +398,7 @@ def validate_catalog(model: Catalog) -> dict[str, Any]:
                 )
             if kind != "locations" and not CODE.fullmatch(e.value):
                 raise AdminError(
-                    f"Código '{e.value}' inválido para {one}: use de 2 a 40 letras minúsculas, números e _.",
+                    f"Código '{e.value}' inválido para {one}: use de 1 a 60 letras minúsculas, números e _.",
                     422,
                 )
             if kind == "symptoms" and e.workstreams:
@@ -618,6 +618,12 @@ def describe_changes(
                     )
                 elif qa[q] != qb[q]:
                     out.append(f"{k}: alterou “{qa[q]['description']}”")
+        if before.get("photos_required", False) != after.get("photos_required", False):
+            out.append(
+                "Chamado sem nenhuma foto: volta no checklist"
+                if after.get("photos_required")
+                else "Chamado sem nenhuma foto: segue sem as validações de foto"
+            )
         if before.get("attachment_categories") != after.get("attachment_categories"):
             out.append("Descrições das categorias de anexo alteradas")
     return out or ["Sem mudanças de conteúdo"]
@@ -807,7 +813,7 @@ class AdminStore:
         catalog = Catalog.model_validate(self.section_data("catalog", base))
         if section == "catalog" and data is not None:
             data = {
-                k: v for k, v in data.items() if k != REMOVED_KEY
+                k: v for k, v in data.items() if k not in (REMOVED_KEY, BASE_KEY)
             }  # restaurar uma versão antiga traz a marcação junto
         if section == "ui" and data is not None:
             # aceita a seção inteira ou só as chaves mudadas (versões salvas guardam só a diferença)
@@ -828,6 +834,7 @@ class AdminStore:
                 stored = {
                     **normalized,
                     REMOVED_KEY: removed_from_base(base, normalized),
+                    BASE_KEY: catalog_snapshot(base.catalog),
                 }
         summary = (
             describe_changes(section, before, after)
@@ -979,6 +986,12 @@ USAGE_PT = {
 REMOVED_KEY = (
     "removed"  # na versão salva do cadastro: códigos do padrão que o portal apagou
 )
+BASE_KEY = "base"  # na versão salva do cadastro: a base de categorias que valia quando foi salva
+
+
+def catalog_snapshot(catalog: Catalog) -> dict[str, Any]:
+    """Cadastro dos arquivos como dado simples, para saber depois o que mudou na base e o que foi ajuste do portal."""
+    return catalog.model_dump(mode="json")
 
 
 def removed_from_base(base: Settings, data: dict[str, Any]) -> dict[str, list[str]]:
@@ -994,7 +1007,12 @@ def merge_catalog(base: Settings, saved: dict[str, Any]) -> dict[str, Any]:
 
     A versão salva vale para os itens que ela tem (nome, ativo, vínculos). Um item que entrou no arquivo depois que a
     versão foi salva aparece também; um item que o portal apagou (marcado em `removed`) continua fora.
+
+    Se a base de categorias mudou depois da versão salva, o que a pessoa ajustou no portal fica e o resto segue a base
+    nova. Sem isso, trocar a base deixaria as duas listas ativas ao mesmo tempo.
     """
+    if saved.get(BASE_KEY) not in (None, catalog_snapshot(base.catalog)):
+        return _merge_over_new_base(base.catalog, saved)
     removed = saved.get(REMOVED_KEY) or {}
     out: dict[str, Any] = {}
     for kind in CATALOG_PT:
@@ -1007,6 +1025,50 @@ def merge_catalog(base: Settings, saved: dict[str, Any]) -> dict[str, Any]:
             if e.value not in have and e.value not in gone
         ]
         out[kind] = entries
+    return out
+
+
+def _merge_over_new_base(catalog: Catalog, saved: dict[str, Any]) -> dict[str, Any]:
+    """Mescla de três lados, item a item: a base de quando a versão foi salva, a versão salva e a base de agora."""
+    removed = saved.get(REMOVED_KEY) or {}
+    active = {k: set(catalog.codes(k, True)) for k in CATALOG_PT}
+    out: dict[str, Any] = {}
+    for kind in CATALOG_PT:
+        mine = {e["value"]: e for e in saved.get(kind, [])}
+        old = {e["value"]: e for e in saved[BASE_KEY].get(kind, [])}
+        gone = set(removed.get(kind, []))
+        entries = []
+        for e in catalog.entries(kind):
+            new = e.model_dump(mode="json")
+            if e.value in gone:
+                continue
+            if e.value in mine and e.value in old:
+                new = _merge_entry(old[e.value], mine[e.value], new, active["categories"])
+            entries.append(new)
+        # os que só existem no portal continuam; repetindo um nome ativo da base nova, ficam desativados
+        codes, names = {e["value"] for e in entries}, {e["label"].strip().lower() for e in entries if e["enabled"]}
+        entries += [
+            {**e, "enabled": e.get("enabled", True) and e["label"].strip().lower() not in names}
+            for code, e in mine.items()
+            if code not in codes and code not in old
+        ]
+        out[kind] = entries
+    return out
+
+
+def _merge_entry(old: dict[str, Any], mine: dict[str, Any], new: dict[str, Any], categories: set[str]) -> dict[str, Any]:
+    """Campo a campo: o que a pessoa mudou no portal fica; o que ela não mudou segue a base nova.
+
+    Nos vínculos do sintoma que a pessoa mudou, saem as categorias que a base nova aposentou e entram as que ela trouxe.
+    """
+    out = dict(new)
+    for key, value in mine.items():
+        if value == old.get(key):
+            continue
+        if key == "categories" and value:
+            added = [c for c in new[key] if c not in old.get(key, [])]
+            value = [c for c in value if c in categories] + [c for c in added if c not in value] or new[key]
+        out[key] = value
     return out
 
 

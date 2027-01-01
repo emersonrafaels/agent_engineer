@@ -17,6 +17,9 @@ Estilo Lambda (um chamado por evento, parecer em JSON; ver atest/handler.py):
 
 Versão de leitura (um HTML/ASPX com o histórico de pareceres, para compartilhar; ver viewer/README.md):
               python main.py --export-viewer [PASTA] [--runs ID,ID] [--all-versions] [--no-photos]
+
+Conferir uma base de categorias nova antes de trocar a atual (só lê; ver data/references/README.md):
+              python main.py --check-catalog base_nova.xlsx
 """
 
 from __future__ import annotations
@@ -258,6 +261,11 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         metavar="PASTA",
         help="gera a versão de leitura (.html, .aspx e .json) com o último parecer de cada chamado (padrão: output/viewer)",
     )
+    group.add_argument(
+        "--check-catalog",
+        metavar="ARQUIVO",
+        help="confere uma base nova de categorias, sintomas e locais antes da troca (não grava nada)",
+    )
     parser.add_argument("--runs", metavar="ID,ID", help="com --export-viewer: só os pareceres destas execuções")
     parser.add_argument(
         "--all-versions", action="store_true", help="com --export-viewer: todos os pareceres de cada chamado, não só o último"
@@ -270,8 +278,8 @@ def _parse_args(argv: list[str] | None) -> argparse.Namespace:
         help="porta HTTP do painel (sobrescreve [panel.port])",
     )
     args = parser.parse_args(argv)
-    if args.port is not None and (args.ticket or args.event or args.export_viewer is not None):
-        parser.error("--port vale só para o painel, não com --ticket/--event/--export-viewer")
+    if args.port is not None and (args.ticket or args.event or args.check_catalog or args.export_viewer is not None):
+        parser.error("--port vale só para o painel, não com --ticket/--event/--export-viewer/--check-catalog")
     if args.export_viewer is None and (args.runs or args.all_versions or args.no_photos):
         parser.error("--runs, --all-versions e --no-photos valem só com --export-viewer")
     return args
@@ -326,6 +334,17 @@ def _export_viewer(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check_catalog(args: argparse.Namespace) -> int:
+    """Confere uma base nova de categorias e imprime o resultado; código de saída 1 se ela não puder ser usada."""
+    from atest.adapters.outbound.catalog_check import check_catalog
+
+    result = check_catalog(load_settings(), Path(args.check_catalog))
+    if hasattr(sys.stdout, "reconfigure"):  # acentos mesmo com a saída redirecionada no Windows
+        sys.stdout.reconfigure(encoding="utf-8")
+    print(result.render())
+    return 1 if result.errors else 0
+
+
 def main(argv: list[str] | None = None) -> None:
     """Ponto de entrada: carrega a configuração (TOML + ajustes salvos no portal) e executa a ação configurada.
 
@@ -342,6 +361,8 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(_run_event(args))
     if args.export_viewer is not None:
         raise SystemExit(_export_viewer(args))
+    if args.check_catalog:
+        raise SystemExit(_check_catalog(args))
     # Lê os TOML de config/ do ambiente em ATEST_ENV (padrão "development") e valida.
     cfg = load_settings()
     # --port troca só a porta do painel; o resto continua vindo dos TOML.

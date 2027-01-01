@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000034",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "painting",
+  "symptom": "finish_wear",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Alfa Manutenção Predial Ltda.",
+    "cnpj": "12.345.678/0001-90"
+  },
+  "requested_scope": "Verificar o backoffice. Urgente.",
+  "quoted_value": 2667.0,
+  "dates": {
+    "opening": "2026-11-24",
+    "supplier_submission": "2026-11-26",
+    "manager_review": "2026-11-27",
+    "closing": "2026-12-05"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_ALF-V0034.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7589,
+      "sent_by": "supplier",
+      "data_upload": "2026-11-26"
+    },
+    {
+      "file_name": "IMG_20261125_081416.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 139474,
+      "sent_by": "supplier",
+      "data_upload": "2026-11-26"
+    },
+    {
+      "file_name": "IMG_20261125_091135.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 123888,
+      "sent_by": "supplier",
+      "data_upload": "2026-11-26"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-1124",
+  "actual_decision": "approve"
+}

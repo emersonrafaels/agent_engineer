@@ -1,0 +1,134 @@
+{
+  "ticket_id": "05000036",
+  "dataset": "backtest",
+  "service_template": "lamps",
+  "defects": [
+    "out_of_scope",
+    "price",
+    "does_not_match"
+  ],
+  "workstream": "SETA",
+  "moment": "execution",
+  "maintenance_type": "corrective",
+  "category": "lighting",
+  "symptom": "poor_lighting",
+  "before_applicable": true,
+  "quoted_value": 2172.61,
+  "items": [
+    {
+      "n": 1,
+      "description": "Lâmpada LED tubular T8 18W",
+      "unit": "un",
+      "quantity": 9,
+      "unit_value": 22.0,
+      "total_value": 198.0,
+      "classification": "compliant",
+      "lpu_code": "ELE-008",
+      "reference_price": 22.0,
+      "findings": [],
+      "optional_findings": [],
+      "expected_quantity_max": null
+    },
+    {
+      "n": 2,
+      "description": "Mão de obra troca de lâmpada",
+      "unit": "un",
+      "quantity": 9,
+      "unit_value": 48.29,
+      "total_value": 434.61,
+      "classification": "compliant",
+      "lpu_code": "ELE-009",
+      "reference_price": 25.0,
+      "findings": [
+        "price_above_reference"
+      ],
+      "optional_findings": [],
+      "expected_quantity_max": null
+    },
+    {
+      "n": 3,
+      "description": "Luminária LED de embutir 60x60",
+      "unit": "un",
+      "quantity": 4,
+      "unit_value": 385.0,
+      "total_value": 1540.0,
+      "classification": "out_of_scope",
+      "lpu_code": "ELE-001",
+      "reference_price": 385.0,
+      "findings": [
+        "out_of_scope_item"
+      ],
+      "optional_findings": [],
+      "expected_quantity_max": null
+    }
+  ],
+  "attachments": {
+    "Orcamento_GAM-V0036.xlsx": {
+      "category": "quote_doc",
+      "moment": "undetermined",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Orçamento"
+    },
+    "IMG_20261210_082812.jpg": {
+      "category": "room_before_photo",
+      "moment": "before",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Ambiente com lâmpadas apagadas"
+    },
+    "IMG_20261211_094423.jpg": {
+      "category": "room_after_photo",
+      "moment": "after",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Teto com lâmpadas acesas"
+    },
+    "IMG_20261211_105512.jpg": {
+      "category": "label_photo",
+      "moment": "after",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Etiqueta da lâmpada tubular instalada"
+    },
+    "IMG_20261211_113659.jpg": {
+      "category": "removed_items_photo",
+      "moment": "after",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Lâmpadas antigas retiradas"
+    },
+    "IMG_20261212_172700.jpg": {
+      "category": "room_after_photo",
+      "moment": "after",
+      "matches_scope": false,
+      "readable": true,
+      "description": "Fachada externa da agência"
+    },
+    "IMG_20261212_190600.jpg": {
+      "category": "completion_certificate_doc",
+      "moment": "after",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Termo de conclusão assinado"
+    }
+  },
+  "checklist_ok": true,
+  "missing": [],
+  "findings": [
+    "out_of_scope_item",
+    "photo_mismatch",
+    "price_above_reference",
+    "relevant_amount_at_issue"
+  ],
+  "optional": [],
+  "grades": {
+    "scope": 100,
+    "quote": 22,
+    "photos": 79
+  },
+  "score": 60,
+  "recommendation": "return_to_supplier",
+  "confidence": "high",
+  "amount_at_issue": 1693.36
+}

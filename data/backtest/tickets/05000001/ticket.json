@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000001",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "painting",
+  "symptom": "finish_wear",
+  "branch": {
+    "code": "5310",
+    "name": "Salvador Pituba",
+    "environment": "salão de atendimento"
+  },
+  "supplier": {
+    "name": "Fornecedor Alfa Manutenção Predial Ltda.",
+    "cnpj": "12.345.678/0001-90"
+  },
+  "requested_scope": "Repintura das paredes do salão de atendimento (aprox. 110 m²), cor padrão da agência.",
+  "quoted_value": 4191.0,
+  "dates": {
+    "opening": "2026-01-08",
+    "supplier_submission": "2026-01-12",
+    "manager_review": "2026-01-13",
+    "closing": "2026-01-19"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_ALF-V0001.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7615,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-12"
+    },
+    {
+      "file_name": "IMG_20260109_082940.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 150908,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-12"
+    },
+    {
+      "file_name": "IMG_20260111_092610.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 130784,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-12"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-5310-0108",
+  "actual_decision": "approve"
+}

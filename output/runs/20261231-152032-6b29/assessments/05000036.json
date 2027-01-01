@@ -1,0 +1,982 @@
+{
+  "ticket_id": "05000036",
+  "workstream": "SETA",
+  "category": "lighting",
+  "symptom": "poor_lighting",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "branch": {
+    "code": "5310",
+    "name": "Salvador Pituba",
+    "environment": "corredor"
+  },
+  "supplier": "Fornecedor Gama Instalações Elétricas Ltda.",
+  "quoted_value": 2172.61,
+  "requested_scope": "Trocar as 9 lâmpadas tubulares queimadas do corredor.",
+  "generated_at": "2026-12-31T15:20:52.550725",
+  "rubric_version": "2026-12-v15",
+  "prompts_version": "2026-12-v26",
+  "config_signature": "9d4ac8caabf0",
+  "phase": 2,
+  "mode": "simulated",
+  "batch_mode": "sync",
+  "models": {
+    "main": "anthropic:claude-sonnet-5-5",
+    "fast": "anthropic:claude-sonnet-5-5"
+  },
+  "run_id": "20261231-152032-6b29",
+  "record_id": 199,
+  "checklist": {
+    "category": "lighting",
+    "maintenance": "corrective",
+    "moment": "execution",
+    "complete": true,
+    "uploaded": 6,
+    "total": 6,
+    "requirements": [
+      {
+        "id": "quote",
+        "description": "Orçamento na planilha Excel padrão",
+        "met": true,
+        "attachments": [
+          "Orcamento_GAM-V0036.xlsx"
+        ]
+      },
+      {
+        "id": "before_photo",
+        "description": "Foto do ambiente antes do serviço",
+        "met": true,
+        "attachments": [
+          "IMG_20261210_082812.jpg"
+        ]
+      },
+      {
+        "id": "label_photo",
+        "description": "Foto da etiqueta do modelo instalado",
+        "met": true,
+        "attachments": [
+          "IMG_20261211_105512.jpg"
+        ]
+      },
+      {
+        "id": "after_photo",
+        "description": "Foto do ambiente depois do serviço",
+        "met": true,
+        "attachments": [
+          "IMG_20261211_094423.jpg",
+          "IMG_20261212_172700.jpg"
+        ]
+      },
+      {
+        "id": "removed_items_photo",
+        "description": "Foto das luminárias retiradas",
+        "met": true,
+        "attachments": [
+          "IMG_20261211_113659.jpg"
+        ]
+      },
+      {
+        "id": "certificate",
+        "description": "Termo de conclusão assinado pela agência",
+        "met": true,
+        "attachments": [
+          "IMG_20261212_190600.jpg"
+        ]
+      }
+    ],
+    "missing": []
+  },
+  "attachments": [
+    {
+      "index": 1,
+      "name": "Orcamento_GAM-V0036.xlsx",
+      "category": "quote_doc",
+      "moment": "undetermined",
+      "readable": true,
+      "short_description": "Orçamento GAM-V0036: 3 itens, R$ 2,172.61"
+    },
+    {
+      "index": 2,
+      "name": "IMG_20261210_082812.jpg",
+      "category": "room_before_photo",
+      "moment": "before",
+      "readable": true,
+      "short_description": "Ambiente com lâmpadas apagadas"
+    },
+    {
+      "index": 3,
+      "name": "IMG_20261211_094423.jpg",
+      "category": "room_after_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Teto com lâmpadas acesas"
+    },
+    {
+      "index": 4,
+      "name": "IMG_20261211_105512.jpg",
+      "category": "label_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Etiqueta da lâmpada tubular instalada"
+    },
+    {
+      "index": 5,
+      "name": "IMG_20261211_113659.jpg",
+      "category": "removed_items_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Lâmpadas antigas retiradas"
+    },
+    {
+      "index": 6,
+      "name": "IMG_20261212_172700.jpg",
+      "category": "room_after_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Fachada externa da agência"
+    },
+    {
+      "index": 7,
+      "name": "IMG_20261212_190600.jpg",
+      "category": "completion_certificate_doc",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Termo de conclusão assinado"
+    }
+  ],
+  "recommendation": "approve_with_caveats",
+  "recommendation_reason": "Score entre 70 e 84",
+  "score": 74,
+  "grades": {
+    "scope": 100,
+    "quote": 71,
+    "photos": 65
+  },
+  "confidence": "high",
+  "confidence_reducers": [],
+  "findings": [
+    {
+      "kind": "unjustified_replacement",
+      "validation": "quote",
+      "severity": "high",
+      "discount": 21,
+      "description": "Troca ou peça sem justificativa técnica",
+      "evidence": "(simulado) aderente",
+      "reference": "item 2: Mão de obra troca de lâmpada",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 434.61,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 0.2,
+      "extent_label": "20% do orçamento"
+    },
+    {
+      "kind": "price_above_reference",
+      "validation": "quote",
+      "severity": "medium",
+      "discount": 8,
+      "description": "Preço acima da referência",
+      "evidence": "R$ 48,29 por un contra referência ELE-009 de R$ 31,25 (LPU R$ 25,00 × BDI Nordeste 1,25) (+55%; excedente R$ 153,36)",
+      "reference": "item 2: Mão de obra troca de lâmpada",
+      "headline": "item 2: 55% acima da LPU com BDI (R$ 153,36)",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 153.36,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 0.071,
+      "extent_label": "7% do orçamento"
+    },
+    {
+      "kind": "photo_mismatch",
+      "validation": "photos",
+      "severity": "high",
+      "discount": 21,
+      "description": "Foto não corresponde ao escopo",
+      "evidence": "Fachada externa da agência. (simulado)",
+      "reference": "IMG_20261212_172700.jpg",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 0.0,
+      "absorbed_by": "missing_after_photo",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 0.2,
+      "extent_label": "1 de 5 fotos"
+    },
+    {
+      "kind": "missing_after_photo",
+      "validation": "photos",
+      "severity": "high",
+      "discount": 35,
+      "description": "Sem foto do serviço concluído",
+      "evidence": "(simulado)",
+      "reference": "",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 0.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 1.0,
+      "extent_label": ""
+    }
+  ],
+  "amount_at_issue": 434.61,
+  "amount_at_issue_pct": 20.0,
+  "scope": {
+    "local": "(simulado)",
+    "environment": "(simulado)",
+    "equipment": "",
+    "requested_services": [
+      "(simulado a partir do gabarito)"
+    ],
+    "mentioned_quantities": [],
+    "acceptance_criteria": [
+      "(simulado)"
+    ],
+    "expected_evidence": [],
+    "before_evidence_applicable": true,
+    "consistent_with_category_symptom": true,
+    "coherence_note": "",
+    "vague_scope": false,
+    "vague_reason": ""
+  },
+  "items": [
+    {
+      "n": 1,
+      "description": "Lâmpada LED tubular T8 18W",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 9.0,
+      "unit_value": 22.0,
+      "total_value": 198.0,
+      "classification": "compliant",
+      "reason": "(simulado) aderente",
+      "lpu_code": "ELE-008",
+      "reference_price": 27.5,
+      "lpu_price": 22.0,
+      "bdi": 1.25,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 0.0,
+      "findings": []
+    },
+    {
+      "n": 2,
+      "description": "Mão de obra troca de lâmpada",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 9.0,
+      "unit_value": 48.29,
+      "total_value": 434.61,
+      "classification": "to_justify",
+      "reason": "(simulado) aderente",
+      "lpu_code": "ELE-009",
+      "reference_price": 31.25,
+      "lpu_price": 25.0,
+      "bdi": 1.25,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 434.61,
+      "findings": [
+        {
+          "kind": "unjustified_replacement",
+          "validation": "quote",
+          "severity": "high",
+          "discount": 35,
+          "description": "Troca ou peça sem justificativa técnica",
+          "evidence": "(simulado) aderente",
+          "reference": "item 2: Mão de obra troca de lâmpada",
+          "headline": "",
+          "lock": false,
+          "reduces_confidence": false,
+          "phase": 1,
+          "amount_at_issue": 434.61,
+          "absorbed_by": "",
+          "returns": false,
+          "review": false,
+          "caveats": false,
+          "extent": 1.0,
+          "extent_label": ""
+        },
+        {
+          "kind": "price_above_reference",
+          "validation": "quote",
+          "severity": "medium",
+          "discount": 15,
+          "description": "Preço acima da referência",
+          "evidence": "R$ 48,29 por un contra referência ELE-009 de R$ 31,25 (LPU R$ 25,00 × BDI Nordeste 1,25) (+55%; excedente R$ 153,36)",
+          "reference": "item 2: Mão de obra troca de lâmpada",
+          "headline": "item 2: 55% acima da LPU com BDI (R$ 153,36)",
+          "lock": false,
+          "reduces_confidence": false,
+          "phase": 1,
+          "amount_at_issue": 153.36,
+          "absorbed_by": "",
+          "returns": false,
+          "review": false,
+          "caveats": false,
+          "extent": 1.0,
+          "extent_label": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "description": "Luminária LED de embutir 60x60",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 4.0,
+      "unit_value": 385.0,
+      "total_value": 1540.0,
+      "classification": "compliant",
+      "reason": "(simulado) fora do escopo",
+      "lpu_code": "ELE-001",
+      "reference_price": 481.25,
+      "lpu_price": 385.0,
+      "bdi": 1.25,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 0.0,
+      "findings": []
+    }
+  ],
+  "quote_notes": [],
+  "service_coverage": [
+    {
+      "n": 1,
+      "service": "(simulado a partir do gabarito)",
+      "items": [
+        1,
+        2,
+        3
+      ],
+      "covered": "yes",
+      "note": "(simulado)"
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_20261210_082812.jpg",
+      "environment": "",
+      "what_it_shows": "Ambiente com lâmpadas apagadas",
+      "moment": "before",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-12-10T08:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261211_094423.jpg",
+      "environment": "",
+      "what_it_shows": "Teto com lâmpadas acesas",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-12-11T09:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261211_105512.jpg",
+      "environment": "",
+      "what_it_shows": "Etiqueta da lâmpada tubular instalada",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-12-11T10:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261211_113659.jpg",
+      "environment": "",
+      "what_it_shows": "Lâmpadas antigas retiradas",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-12-11T11:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261212_172700.jpg",
+      "environment": "",
+      "what_it_shows": "Fachada externa da agência",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "no",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-12-12T17:20:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    }
+  ],
+  "photo_summary": {
+    "has_before_photo": true,
+    "problem_assessment": "",
+    "done_justification": "(simulado)",
+    "done_service": "no",
+    "items_without_photo": [],
+    "quantity_checks": [],
+    "notes": "Quantidade não conferida pelas fotos: item 1 (Lâmpada LED tubular T8 18W, 9 un); item 3 (Luminária LED de embutir 60x60, 4 un)."
+  },
+  "documents": [
+    {
+      "file": "IMG_20261212_190600.jpg",
+      "kind": "other",
+      "handwritten": false,
+      "legible": "yes",
+      "transcription": "(simulado) Termo de conclusão assinado",
+      "issuer": "",
+      "service_date": "",
+      "start_time": "",
+      "end_time": "",
+      "branch": "",
+      "problem": "",
+      "solution": "",
+      "has_signature": true,
+      "service_status": "undetermined",
+      "prices": [],
+      "answers": [],
+      "matches_ticket": "yes",
+      "divergences": [],
+      "reason": "(simulado)"
+    }
+  ],
+  "related": {
+    "window_days": 60,
+    "include_still_open": true,
+    "min_probability": 70,
+    "show_probability": 40,
+    "candidates_found": 1,
+    "tickets": [
+      {
+        "ticket_id": "05000033",
+        "source": "tickets",
+        "opening": "2026-11-05",
+        "status": "closed",
+        "is_open": false,
+        "category": "cctv_and_alarm",
+        "category_label": "CFTV e alarme",
+        "symptom_label": "Manutenção preventiva",
+        "environment": "agência inteira",
+        "scope": "Preventiva semestral do sistema de segurança da agência: teste das 6 câmeras e dos sensores do alarme, com relatório.",
+        "supplier": "Fornecedor Iota Segurança Eletrônica Ltda.",
+        "quoted_value": 622.0,
+        "days_apart": 34,
+        "in_window": true,
+        "probability": 10,
+        "relation": "different",
+        "reason": "(simulado a partir do gabarito)",
+        "matching_points": [],
+        "differences": [
+          "(simulado)"
+        ],
+        "flagged": false
+      }
+    ],
+    "skipped": ""
+  },
+  "coherence": {
+    "reported_problem": "(simulado)",
+    "cause": "undetermined",
+    "cause_evidence": "",
+    "category_fits": true,
+    "symptom_fits": true,
+    "suggested_category": "",
+    "suggested_symptom": "",
+    "classification_note": "",
+    "solution": "(simulado)",
+    "solution_coherent": "yes",
+    "solution_note": "",
+    "ticket_cause": ""
+  },
+  "contract": {
+    "found": false,
+    "note": "Sem contrato publicado de Fornecedor Gama Instalações Elétricas Ltda. para Iluminação vigente em 09/12/2026",
+    "contract_id": null,
+    "key": "",
+    "version": "",
+    "supplier_name": "",
+    "categories": [],
+    "valid_from": null,
+    "valid_to": null,
+    "object": "",
+    "object_fits": "",
+    "pdf_sha": "",
+    "pdf_name": ""
+  },
+  "bdi": {
+    "found": true,
+    "factor": 1.25,
+    "region": "Nordeste",
+    "workstream": "SETA",
+    "note": ""
+  },
+  "summary": "Aprovar com ressalvas. Score entre 70 e 84. 4 apontamento(s): troca ou peça sem justificativa técnica (item 2: Mão de obra troca de lâmpada); preço acima da referência (item 2: Mão de obra troca de lâmpada); foto não corresponde ao escopo (IMG_20261212_172700.jpg); sem foto do serviço concluído ((simulado)). Valor potencial divergente: R$ 434,61 (20% do orçamento). Atenção: Fotos: Quantidade não conferida pelas fotos: item 1 (Lâmpada LED tubular T8 18W, 9 un); item 3 (Luminária LED de embutir 60x60, 4 un).",
+  "supplier_message": "Enviar laudo técnico que justifique o item 2: Mão de obra troca de lâmpada; ajustar o preço do item 2: Mão de obra troca de lâmpada à referência; substituir as fotos que não mostram o ambiente do escopo; enviar foto que comprove o serviço concluído.",
+  "llm_calls": [
+    {
+      "task": "identify_attachments",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:51.800648",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "attachments": [
+          {
+            "index": 2,
+            "category": "room_before_photo",
+            "moment": "before",
+            "readable": true,
+            "short_description": "Ambiente com lâmpadas apagadas"
+          },
+          {
+            "index": 3,
+            "category": "room_after_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Teto com lâmpadas acesas"
+          },
+          {
+            "index": 4,
+            "category": "label_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Etiqueta da lâmpada tubular instalada"
+          },
+          {
+            "index": 5,
+            "category": "removed_items_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Lâmpadas antigas retiradas"
+          },
+          {
+            "index": 6,
+            "category": "room_after_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Fachada externa da agência"
+          },
+          {
+            "index": 7,
+            "category": "completion_certificate_doc",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Termo de conclusão assinado"
+          }
+        ]
+      }
+    },
+    {
+      "task": "scope",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:51.806145",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "local": "(simulado)",
+        "environment": "(simulado)",
+        "equipment": "",
+        "requested_services": [
+          "(simulado a partir do gabarito)"
+        ],
+        "mentioned_quantities": [],
+        "acceptance_criteria": [
+          "(simulado)"
+        ],
+        "expected_evidence": [],
+        "before_evidence_applicable": true,
+        "consistent_with_category_symptom": true,
+        "coherence_note": "",
+        "vague_scope": false,
+        "vague_reason": ""
+      }
+    },
+    {
+      "task": "related_tickets",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:51.863700",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "judgments": [
+          {
+            "ticket_id": "05000033",
+            "relation": "different",
+            "probability": 10,
+            "matching_points": [],
+            "differences": [
+              "(simulado)"
+            ],
+            "reason": "(simulado a partir do gabarito)"
+          }
+        ]
+      }
+    },
+    {
+      "task": "quote_review",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:51.897701",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "items": [
+          {
+            "n": 1,
+            "classification": "compliant",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "ELE-008",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 2,
+            "classification": "to_justify",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "ELE-009",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 3,
+            "classification": "compliant",
+            "reason": "(simulado) fora do escopo",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "ELE-001",
+            "similar_lpu_code": "NO_REFERENCE"
+          }
+        ],
+        "service_coverage": [
+          {
+            "n": 1,
+            "service": "(simulado a partir do gabarito)",
+            "items": [
+              1,
+              2,
+              3
+            ],
+            "covered": "yes",
+            "note": "(simulado)"
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "task": "photos",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:52.160594",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "photos": [
+          {
+            "index": 2,
+            "environment": "",
+            "what_it_shows": "Ambiente com lâmpadas apagadas",
+            "moment": "before",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 3,
+            "environment": "",
+            "what_it_shows": "Teto com lâmpadas acesas",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 4,
+            "environment": "",
+            "what_it_shows": "Etiqueta da lâmpada tubular instalada",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 5,
+            "environment": "",
+            "what_it_shows": "Lâmpadas antigas retiradas",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 6,
+            "environment": "",
+            "what_it_shows": "Fachada externa da agência",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "no",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          }
+        ],
+        "has_before_photo": true,
+        "problem_assessment": "",
+        "done_justification": "(simulado)",
+        "done_service": "no",
+        "items_without_photo": [],
+        "quantity_checks": [],
+        "notes": ""
+      }
+    },
+    {
+      "task": "documents",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:52.543085",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "documents": [
+          {
+            "index": 7,
+            "kind": "other",
+            "handwritten": false,
+            "legible": "yes",
+            "transcription": "(simulado) Termo de conclusão assinado",
+            "issuer": "",
+            "service_date": "",
+            "start_time": "",
+            "end_time": "",
+            "branch": "",
+            "problem": "",
+            "solution": "",
+            "has_signature": true,
+            "service_status": "undetermined",
+            "prices": [],
+            "answers": [],
+            "matches_ticket": "yes",
+            "divergences": [],
+            "reason": "(simulado)"
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "task": "coherence",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:52.546905",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "reported_problem": "(simulado)",
+        "cause": "undetermined",
+        "cause_evidence": "",
+        "category_fits": true,
+        "symptom_fits": true,
+        "suggested_category": "",
+        "suggested_symptom": "",
+        "classification_note": "",
+        "solution": "(simulado)",
+        "solution_coherent": "yes",
+        "solution_note": ""
+      }
+    },
+    {
+      "task": "assessment",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:52.549802",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "summary": "Aprovar com ressalvas. Score entre 70 e 84. 4 apontamento(s): troca ou peça sem justificativa técnica (item 2: Mão de obra troca de lâmpada); preço acima da referência (item 2: Mão de obra troca de lâmpada); foto não corresponde ao escopo (IMG_20261212_172700.jpg); sem foto do serviço concluído ((simulado)). Valor potencial divergente: R$ 434,61 (20% do orçamento). Atenção: Fotos: Quantidade não conferida pelas fotos: item 1 (Lâmpada LED tubular T8 18W, 9 un); item 3 (Luminária LED de embutir 60x60, 4 un).",
+        "supplier_message": "Enviar laudo técnico que justifique o item 2: Mão de obra troca de lâmpada; ajustar o preço do item 2: Mão de obra troca de lâmpada à referência; substituir as fotos que não mostram o ambiente do escopo; enviar foto que comprove o serviço concluído."
+      }
+    }
+  ],
+  "duration_s": 1.04,
+  "stage_durations_s": {
+    "checklist": 0.296,
+    "scope": 0.003,
+    "related": 0.059,
+    "quote": 0.034,
+    "contract": 0.005,
+    "photos": 0.605,
+    "documents": 0.033,
+    "coherence": 0.002,
+    "score": 0.001,
+    "assessment": 0.001
+  },
+  "cost_usd": 0.0,
+  "cost_brl": 0.0
+}

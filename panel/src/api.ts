@@ -277,14 +277,16 @@ export interface Assessment {
     complete: boolean;
     uploaded: number;
     total: number;
-    requirements: { id: string; description: string; met: boolean; attachments: string[] }[];
+    /** waived: não conta como falta, porque o chamado veio sem fotos; waived_document: é documento, e ele veio sem nenhuma imagem */
+    requirements: { id: string; description: string; met: boolean; waived?: boolean; waived_document?: boolean; attachments: string[] }[];
     missing: string[];
   };
   attachments: ClassifiedAttachment[];
   recommendation: Recommendation;
   recommendation_reason: string;
   score: number | null;
-  grades: { scope: number; quote: number; photos: number } | null;
+  /** photos null: o chamado não tem fotos e a validação não foi feita (fora do score) */
+  grades: { scope: number; quote: number; photos: number | null } | null;
   confidence: "high" | "medium" | "low" | null;
   confidence_reducers: string[];
   findings: Finding[];
@@ -834,7 +836,7 @@ export interface BacktestRow {
   recommendation: Recommendation | null;
   recommendation_reason: string;
   score: number | null;
-  grades: Record<string, number> | null;
+  grades: Record<string, number | null> | null;
   confidence: string | null;
   confidence_reducers: string[];
   amount_at_issue: number;
@@ -1332,6 +1334,8 @@ export interface ChecklistRuleConfig {
 }
 
 export interface ChecklistsConfig {
+  /** false: chamado sem nenhuma foto segue sem as validações de foto; true: volta no checklist */
+  photos_required?: boolean;
   attachment_categories: Record<string, string>;
   rules: ChecklistRuleConfig[];
 }

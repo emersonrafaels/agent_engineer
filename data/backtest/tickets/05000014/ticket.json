@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000014",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "electrical",
+  "symptom": "electrical_failure",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "salão de atendimento"
+  },
+  "supplier": {
+    "name": "Fornecedor Eta Elétrica e Manutenção Ltda.",
+    "cnpj": "78.901.234/0001-56"
+  },
+  "requested_scope": "Substituir 7 tomadas danificadas no salão de atendimento, uma com sinais de queima.",
+  "quoted_value": 441.0,
+  "dates": {
+    "opening": "2026-04-28",
+    "supplier_submission": "2026-05-03",
+    "manager_review": "2026-05-04",
+    "closing": "2026-05-06"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_ETA-V0014.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7604,
+      "sent_by": "supplier",
+      "data_upload": "2026-05-03"
+    },
+    {
+      "file_name": "IMG_20260429_083356.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 106489,
+      "sent_by": "supplier",
+      "data_upload": "2026-05-03"
+    },
+    {
+      "file_name": "IMG_20260502_093639.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 138880,
+      "sent_by": "supplier",
+      "data_upload": "2026-05-03"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0428",
+  "actual_decision": "approve"
+}

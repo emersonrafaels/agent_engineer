@@ -90,6 +90,8 @@ def humanize(name: str, f: dict[str, Any]) -> str:
 
         category = current_catalog().label("categories", str(f.get("category", "")))
         return f"Início da análise (esteira {f.get('workstream')}, categoria {category}, modo {f.get('mode')})"
+    if name == "ticket_without_photos":
+        return "Chamado sem fotos: segue com as validações que não dependem de foto"
     if name == "ticket_end":
         score = "sem score" if f.get("score") is None else f"score {f.get('score')}"
         n = len(f.get("findings") or [])

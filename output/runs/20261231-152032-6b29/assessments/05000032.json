@@ -1,0 +1,879 @@
+{
+  "ticket_id": "05000032",
+  "workstream": "SETA",
+  "category": "air_conditioning",
+  "symptom": "preventive_maintenance",
+  "maintenance_type": "preventive",
+  "moment": "execution",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "backoffice"
+  },
+  "supplier": "Fornecedor Épsilon Climatização Ltda.",
+  "quoted_value": 1860.0,
+  "requested_scope": "Manutenção preventiva (PMOC) dos 4 aparelhos split do backoffice: limpeza, higienização e verificação.",
+  "generated_at": "2026-12-31T15:20:50.294081",
+  "rubric_version": "2026-12-v15",
+  "prompts_version": "2026-12-v26",
+  "config_signature": "9d4ac8caabf0",
+  "phase": 2,
+  "mode": "simulated",
+  "batch_mode": "sync",
+  "models": {
+    "main": "anthropic:claude-sonnet-5-5",
+    "fast": "anthropic:claude-sonnet-5-5"
+  },
+  "run_id": "20261231-152032-6b29",
+  "record_id": 195,
+  "checklist": {
+    "category": "air_conditioning",
+    "maintenance": "preventive",
+    "moment": "execution",
+    "complete": true,
+    "uploaded": 2,
+    "total": 2,
+    "requirements": [
+      {
+        "id": "quote",
+        "description": "Orçamento na planilha Excel padrão",
+        "met": true,
+        "attachments": [
+          "Orcamento_EPS-V0032.xlsx"
+        ]
+      },
+      {
+        "id": "equipment_photos",
+        "description": "Fotos dos aparelhos ou filtros após a limpeza",
+        "met": true,
+        "attachments": [
+          "IMG_20261022_084146.jpg",
+          "IMG_20261023_091127.jpg",
+          "IMG_20261023_105642.jpg"
+        ]
+      }
+    ],
+    "missing": []
+  },
+  "attachments": [
+    {
+      "index": 1,
+      "name": "Orcamento_EPS-V0032.xlsx",
+      "category": "quote_doc",
+      "moment": "undetermined",
+      "readable": true,
+      "short_description": "Orçamento EPS-V0032: 4 itens, R$ 1,860.00"
+    },
+    {
+      "index": 2,
+      "name": "IMG_20261022_084146.jpg",
+      "category": "equipment_photo",
+      "moment": "before",
+      "readable": true,
+      "short_description": "Filtro de ar sujo antes da limpeza"
+    },
+    {
+      "index": 3,
+      "name": "IMG_20261023_091127.jpg",
+      "category": "equipment_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Evaporadora limpa"
+    },
+    {
+      "index": 4,
+      "name": "IMG_20261023_105642.jpg",
+      "category": "equipment_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Filtro limpo"
+    }
+  ],
+  "recommendation": "return_to_supplier",
+  "recommendation_reason": "O fornecedor precisa ajustar: item cobrado em duplicidade",
+  "score": 52,
+  "grades": {
+    "scope": 65,
+    "quote": 13,
+    "photos": 85
+  },
+  "confidence": "medium",
+  "confidence_reducers": [
+    "vague_scope"
+  ],
+  "findings": [
+    {
+      "kind": "vague_scope",
+      "validation": "scope",
+      "severity": "high",
+      "discount": 35,
+      "description": "Escopo vago ou sem ambiente definido",
+      "evidence": "Escopo sem definição suficiente",
+      "reference": "escopo",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": true,
+      "phase": 1,
+      "amount_at_issue": 0.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 1.0,
+      "extent_label": ""
+    },
+    {
+      "kind": "unjustified_replacement",
+      "validation": "quote",
+      "severity": "high",
+      "discount": 26,
+      "description": "Troca ou peça sem justificativa técnica",
+      "evidence": "(simulado) aderente",
+      "reference": "item 1: Limpeza preventiva de split (evap. + cond.)",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 720.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 0.484,
+      "extent_label": "48% do orçamento"
+    },
+    {
+      "kind": "unjustified_replacement",
+      "validation": "quote",
+      "severity": "high",
+      "discount": 26,
+      "description": "Troca ou peça sem justificativa técnica",
+      "evidence": "(simulado) aderente",
+      "reference": "item 2: Higienização com bactericida",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 180.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 0.484,
+      "extent_label": "48% do orçamento"
+    },
+    {
+      "kind": "duplicate_item",
+      "validation": "quote",
+      "severity": "high",
+      "discount": 24,
+      "description": "Item cobrado em duplicidade",
+      "evidence": "Mesmo item já cobrado na linha 1",
+      "reference": "item 4: Limpeza preventiva de split (evap. + cond.)",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 720.0,
+      "absorbed_by": "",
+      "returns": true,
+      "review": false,
+      "caveats": false,
+      "extent": 0.387,
+      "extent_label": "39% do orçamento"
+    },
+    {
+      "kind": "missing_before_photo",
+      "validation": "photos",
+      "severity": "medium",
+      "discount": 15,
+      "description": "Sem foto do \"antes\"",
+      "evidence": "Nenhuma foto registra o estado anterior ao serviço",
+      "reference": "",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 2,
+      "amount_at_issue": 0.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 1.0,
+      "extent_label": ""
+    },
+    {
+      "kind": "relevant_amount_at_issue",
+      "validation": "quote",
+      "severity": "medium",
+      "discount": 37,
+      "description": "Teto da nota: parte relevante do orçamento em questão",
+      "evidence": "87% do orçamento em questão (R$ 1.620,00 de R$ 1.860,00): a nota de Orçamento fica limitada a 13",
+      "reference": "orçamento",
+      "headline": "",
+      "lock": false,
+      "reduces_confidence": false,
+      "phase": 1,
+      "amount_at_issue": 0.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 0.871,
+      "extent_label": "87% do orçamento em questão"
+    }
+  ],
+  "amount_at_issue": 1620.0,
+  "amount_at_issue_pct": 87.1,
+  "scope": {
+    "local": "(simulado)",
+    "environment": "(simulado)",
+    "equipment": "",
+    "requested_services": [
+      "(simulado a partir do gabarito)"
+    ],
+    "mentioned_quantities": [],
+    "acceptance_criteria": [
+      "(simulado)"
+    ],
+    "expected_evidence": [],
+    "before_evidence_applicable": true,
+    "consistent_with_category_symptom": true,
+    "coherence_note": "",
+    "vague_scope": true,
+    "vague_reason": ""
+  },
+  "items": [
+    {
+      "n": 1,
+      "description": "Limpeza preventiva de split (evap. + cond.)",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 4.0,
+      "unit_value": 180.0,
+      "total_value": 720.0,
+      "classification": "to_justify",
+      "reason": "(simulado) aderente",
+      "lpu_code": "HVAC-001",
+      "reference_price": 207.0,
+      "lpu_price": 180.0,
+      "bdi": 1.15,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 720.0,
+      "findings": [
+        {
+          "kind": "unjustified_replacement",
+          "validation": "quote",
+          "severity": "high",
+          "discount": 35,
+          "description": "Troca ou peça sem justificativa técnica",
+          "evidence": "(simulado) aderente",
+          "reference": "item 1: Limpeza preventiva de split (evap. + cond.)",
+          "headline": "",
+          "lock": false,
+          "reduces_confidence": false,
+          "phase": 1,
+          "amount_at_issue": 720.0,
+          "absorbed_by": "",
+          "returns": false,
+          "review": false,
+          "caveats": false,
+          "extent": 1.0,
+          "extent_label": ""
+        }
+      ]
+    },
+    {
+      "n": 2,
+      "description": "Higienização com bactericida",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 4.0,
+      "unit_value": 45.0,
+      "total_value": 180.0,
+      "classification": "to_justify",
+      "reason": "(simulado) aderente",
+      "lpu_code": "HVAC-002",
+      "reference_price": 51.75,
+      "lpu_price": 45.0,
+      "bdi": 1.15,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 180.0,
+      "findings": [
+        {
+          "kind": "unjustified_replacement",
+          "validation": "quote",
+          "severity": "high",
+          "discount": 35,
+          "description": "Troca ou peça sem justificativa técnica",
+          "evidence": "(simulado) aderente",
+          "reference": "item 2: Higienização com bactericida",
+          "headline": "",
+          "lock": false,
+          "reduces_confidence": false,
+          "phase": 1,
+          "amount_at_issue": 180.0,
+          "absorbed_by": "",
+          "returns": false,
+          "review": false,
+          "caveats": false,
+          "extent": 1.0,
+          "extent_label": ""
+        }
+      ]
+    },
+    {
+      "n": 3,
+      "description": "Verificação de pressões",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 4.0,
+      "unit_value": 60.0,
+      "total_value": 240.0,
+      "classification": "compliant",
+      "reason": "(simulado) aderente",
+      "lpu_code": "HVAC-003",
+      "reference_price": 69.0,
+      "lpu_price": 60.0,
+      "bdi": 1.15,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 0.0,
+      "findings": []
+    },
+    {
+      "n": 4,
+      "description": "Limpeza preventiva de split (evap. + cond.)",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 4.0,
+      "unit_value": 180.0,
+      "total_value": 720.0,
+      "classification": "compliant",
+      "reason": "(simulado) aderente",
+      "lpu_code": "HVAC-001",
+      "reference_price": 207.0,
+      "lpu_price": 180.0,
+      "bdi": 1.15,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 720.0,
+      "findings": [
+        {
+          "kind": "duplicate_item",
+          "validation": "quote",
+          "severity": "high",
+          "discount": 35,
+          "description": "Item cobrado em duplicidade",
+          "evidence": "Mesmo item já cobrado na linha 1",
+          "reference": "item 4: Limpeza preventiva de split (evap. + cond.)",
+          "headline": "",
+          "lock": false,
+          "reduces_confidence": false,
+          "phase": 1,
+          "amount_at_issue": 720.0,
+          "absorbed_by": "",
+          "returns": true,
+          "review": false,
+          "caveats": false,
+          "extent": 1.0,
+          "extent_label": ""
+        }
+      ]
+    }
+  ],
+  "quote_notes": [],
+  "service_coverage": [
+    {
+      "n": 1,
+      "service": "(simulado a partir do gabarito)",
+      "items": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "covered": "yes",
+      "note": "(simulado)"
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_20261022_084146.jpg",
+      "environment": "",
+      "what_it_shows": "Filtro de ar sujo antes da limpeza",
+      "moment": "before",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-10-22T08:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261023_091127.jpg",
+      "environment": "",
+      "what_it_shows": "Evaporadora limpa",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-10-23T09:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261023_105642.jpg",
+      "environment": "",
+      "what_it_shows": "Filtro limpo",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-10-23T10:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    }
+  ],
+  "photo_summary": {
+    "has_before_photo": false,
+    "problem_assessment": "",
+    "done_justification": "(simulado)",
+    "done_service": "yes",
+    "items_without_photo": [],
+    "quantity_checks": [],
+    "notes": "Quantidade não conferida pelas fotos: item 1 (Limpeza preventiva de split (evap. + cond.), 4 un); item 2 (Higienização com bactericida, 4 un); item 3 (Verificação de pressões, 4 un); item 4 (Limpeza preventiva de split (evap. + cond.), 4 un)."
+  },
+  "documents": [],
+  "related": {
+    "window_days": 60,
+    "include_still_open": true,
+    "min_probability": 70,
+    "show_probability": 40,
+    "candidates_found": 1,
+    "tickets": [
+      {
+        "ticket_id": "05000028",
+        "source": "tickets",
+        "opening": "2026-09-10",
+        "status": "closed",
+        "is_open": false,
+        "category": "alarm",
+        "category_label": "Alarme",
+        "symptom_label": "Disparo falso",
+        "environment": "tesouraria",
+        "scope": "Alarme da tesouraria dispara sozinho por causa do sensor de presença. Trocar o sensor IVP e testar a zona.",
+        "supplier": "Fornecedor Kappa Alarmes Ltda.",
+        "quoted_value": 530.0,
+        "days_apart": 41,
+        "in_window": true,
+        "probability": 10,
+        "relation": "different",
+        "reason": "(simulado a partir do gabarito)",
+        "matching_points": [],
+        "differences": [
+          "(simulado)"
+        ],
+        "flagged": false
+      }
+    ],
+    "skipped": ""
+  },
+  "coherence": {
+    "reported_problem": "(simulado)",
+    "cause": "undetermined",
+    "cause_evidence": "",
+    "category_fits": true,
+    "symptom_fits": true,
+    "suggested_category": "",
+    "suggested_symptom": "",
+    "classification_note": "",
+    "solution": "(simulado)",
+    "solution_coherent": "yes",
+    "solution_note": "",
+    "ticket_cause": ""
+  },
+  "contract": {
+    "found": false,
+    "note": "Sem contrato publicado de Fornecedor Épsilon Climatização Ltda. para Ar condicionado vigente em 21/10/2026",
+    "contract_id": null,
+    "key": "",
+    "version": "",
+    "supplier_name": "",
+    "categories": [],
+    "valid_from": null,
+    "valid_to": null,
+    "object": "",
+    "object_fits": "",
+    "pdf_sha": "",
+    "pdf_name": ""
+  },
+  "bdi": {
+    "found": true,
+    "factor": 1.15,
+    "region": "Sul",
+    "workstream": "SETA",
+    "note": ""
+  },
+  "summary": "Devolver ao fornecedor. O fornecedor precisa ajustar: item cobrado em duplicidade. 6 apontamento(s): escopo vago ou sem ambiente definido (escopo); troca ou peça sem justificativa técnica (item 1: Limpeza preventiva de split (evap. + cond.)); troca ou peça sem justificativa técnica (item 2: Higienização com bactericida); item cobrado em duplicidade (item 4: Limpeza preventiva de split (evap. + cond.)). Valor potencial divergente: R$ 1.620,00 (87% do orçamento). Atenção: Fotos: Quantidade não conferida pelas fotos: item 1 (Limpeza preventiva de split (evap. + cond.), 4 un); item 2 (Higienização com bactericida, 4 un); item 3 (Verificação de pressões, 4 un); item 4 (Limpeza preventiva de split (evap. + cond.), 4 un).",
+  "supplier_message": "Confirmar com a agência o equipamento, o local e o serviço pedidos; enviar laudo técnico que justifique o item 1: Limpeza preventiva de split (evap. + cond.); enviar laudo técnico que justifique o item 2: Higienização com bactericida; remover a cobrança duplicada do item 4: Limpeza preventiva de split (evap. + cond.); enviar foto do estado anterior ao serviço; revisar o orçamento: a maior parte do valor está em questão.",
+  "llm_calls": [
+    {
+      "task": "identify_attachments",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:49.951308",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "attachments": [
+          {
+            "index": 2,
+            "category": "equipment_photo",
+            "moment": "before",
+            "readable": true,
+            "short_description": "Filtro de ar sujo antes da limpeza"
+          },
+          {
+            "index": 3,
+            "category": "equipment_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Evaporadora limpa"
+          },
+          {
+            "index": 4,
+            "category": "equipment_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Filtro limpo"
+          }
+        ]
+      }
+    },
+    {
+      "task": "scope",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:49.954089",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "local": "(simulado)",
+        "environment": "(simulado)",
+        "equipment": "",
+        "requested_services": [
+          "(simulado a partir do gabarito)"
+        ],
+        "mentioned_quantities": [],
+        "acceptance_criteria": [
+          "(simulado)"
+        ],
+        "expected_evidence": [],
+        "before_evidence_applicable": true,
+        "consistent_with_category_symptom": true,
+        "coherence_note": "",
+        "vague_scope": true,
+        "vague_reason": ""
+      }
+    },
+    {
+      "task": "related_tickets",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:49.985262",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "judgments": [
+          {
+            "ticket_id": "05000028",
+            "relation": "different",
+            "probability": 10,
+            "matching_points": [],
+            "differences": [
+              "(simulado)"
+            ],
+            "reason": "(simulado a partir do gabarito)"
+          }
+        ]
+      }
+    },
+    {
+      "task": "quote_review",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:50.001976",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "items": [
+          {
+            "n": 1,
+            "classification": "to_justify",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "HVAC-001",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 2,
+            "classification": "to_justify",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "HVAC-002",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 3,
+            "classification": "compliant",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "HVAC-003",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 4,
+            "classification": "compliant",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 1,
+            "lpu_code": "HVAC-001",
+            "similar_lpu_code": "NO_REFERENCE"
+          }
+        ],
+        "service_coverage": [
+          {
+            "n": 1,
+            "service": "(simulado a partir do gabarito)",
+            "items": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "covered": "yes",
+            "note": "(simulado)"
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "task": "photos",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:50.103209",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "photos": [
+          {
+            "index": 2,
+            "environment": "",
+            "what_it_shows": "Filtro de ar sujo antes da limpeza",
+            "moment": "before",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 3,
+            "environment": "",
+            "what_it_shows": "Evaporadora limpa",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 4,
+            "environment": "",
+            "what_it_shows": "Filtro limpo",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          }
+        ],
+        "has_before_photo": false,
+        "problem_assessment": "",
+        "done_justification": "(simulado)",
+        "done_service": "yes",
+        "items_without_photo": [],
+        "quantity_checks": [],
+        "notes": ""
+      }
+    },
+    {
+      "task": "coherence",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:50.289246",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "reported_problem": "(simulado)",
+        "cause": "undetermined",
+        "cause_evidence": "",
+        "category_fits": true,
+        "symptom_fits": true,
+        "suggested_category": "",
+        "suggested_symptom": "",
+        "classification_note": "",
+        "solution": "(simulado)",
+        "solution_coherent": "yes",
+        "solution_note": ""
+      }
+    },
+    {
+      "task": "assessment",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:50.291958",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "summary": "Devolver ao fornecedor. O fornecedor precisa ajustar: item cobrado em duplicidade. 6 apontamento(s): escopo vago ou sem ambiente definido (escopo); troca ou peça sem justificativa técnica (item 1: Limpeza preventiva de split (evap. + cond.)); troca ou peça sem justificativa técnica (item 2: Higienização com bactericida); item cobrado em duplicidade (item 4: Limpeza preventiva de split (evap. + cond.)). Valor potencial divergente: R$ 1.620,00 (87% do orçamento). Atenção: Fotos: Quantidade não conferida pelas fotos: item 1 (Limpeza preventiva de split (evap. + cond.), 4 un); item 2 (Higienização com bactericida, 4 un); item 3 (Verificação de pressões, 4 un); item 4 (Limpeza preventiva de split (evap. + cond.), 4 un).",
+        "supplier_message": "Confirmar com a agência o equipamento, o local e o serviço pedidos; enviar laudo técnico que justifique o item 1: Limpeza preventiva de split (evap. + cond.); enviar laudo técnico que justifique o item 2: Higienização com bactericida; remover a cobrança duplicada do item 4: Limpeza preventiva de split (evap. + cond.); enviar foto do estado anterior ao serviço; revisar o orçamento: a maior parte do valor está em questão."
+      }
+    }
+  ],
+  "duration_s": 0.46,
+  "stage_durations_s": {
+    "checklist": 0.114,
+    "scope": 0.001,
+    "related": 0.032,
+    "quote": 0.018,
+    "contract": 0.002,
+    "photos": 0.28,
+    "documents": 0.0,
+    "coherence": 0.002,
+    "score": 0.001,
+    "assessment": 0.003
+  },
+  "cost_usd": 0.0,
+  "cost_brl": 0.0
+}

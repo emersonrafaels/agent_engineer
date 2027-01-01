@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000031",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "painting",
+  "symptom": "finish_wear",
+  "branch": {
+    "code": "0731",
+    "name": "Ag. Vila Prudente",
+    "environment": "salão de atendimento"
+  },
+  "supplier": {
+    "name": "Fornecedor Alfa Manutenção Predial Ltda.",
+    "cnpj": "12.345.678/0001-90"
+  },
+  "requested_scope": "Repintura das paredes do salão de atendimento (aprox. 120 m²), cor padrão da agência.",
+  "quoted_value": 4572.0,
+  "dates": {
+    "opening": "2026-10-14",
+    "supplier_submission": "2026-10-16",
+    "manager_review": "2026-10-17",
+    "closing": "2026-10-24"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_ALF-V0031.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7615,
+      "sent_by": "supplier",
+      "data_upload": "2026-10-16"
+    },
+    {
+      "file_name": "IMG_20261015_085527.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 140597,
+      "sent_by": "supplier",
+      "data_upload": "2026-10-16"
+    },
+    {
+      "file_name": "IMG_20261015_092831.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 126061,
+      "sent_by": "supplier",
+      "data_upload": "2026-10-16"
+    },
+    {
+      "file_name": "WhatsApp Image 2026-10-16 at 15.39.26.jpeg",
+      "content_type": "image/jpeg",
+      "size_bytes": 78465,
+      "sent_by": "supplier",
+      "data_upload": "2026-10-16"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-0731-1014",
+  "actual_decision": "return_locked"
+}

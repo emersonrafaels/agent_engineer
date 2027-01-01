@@ -1,0 +1,79 @@
+{
+  "ticket_id": "05000023",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "lighting",
+  "symptom": "poor_lighting",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Gama Instalações Elétricas Ltda.",
+    "cnpj": "34.567.890/0001-12"
+  },
+  "requested_scope": "Trocar as 6 lâmpadas tubulares queimadas do backoffice.",
+  "quoted_value": 282.0,
+  "dates": {
+    "opening": "2026-07-22",
+    "supplier_submission": "2026-07-24",
+    "manager_review": "2026-07-25",
+    "closing": "2026-08-01"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_GAM-V0023.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7580,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-24"
+    },
+    {
+      "file_name": "IMG_20260723_085249.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 126478,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-24"
+    },
+    {
+      "file_name": "IMG_20260723_094335.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 106776,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-24"
+    },
+    {
+      "file_name": "IMG_20260723_105239.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 192671,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-24"
+    },
+    {
+      "file_name": "IMG_20260723_112448.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 193603,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-24"
+    },
+    {
+      "file_name": "IMG_20260724_190500.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 191857,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-24"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0722",
+  "actual_decision": "return_to_supplier"
+}

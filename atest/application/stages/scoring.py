@@ -5,7 +5,7 @@ from __future__ import annotations
 from atest.application.analysis import AnalysisContext, AnalysisStage
 from atest.application.stages.photos import EXECUTION_ONLY, countable_items
 from atest.application.stages.quote import amount_at_issue
-from atest.domain import Finding, Match, Moment, Stage
+from atest.domain import Finding, Match, Moment, Stage, ValidationResult
 from atest.domain.score import Measures, ScoreCalculator
 
 
@@ -57,6 +57,18 @@ class ScoringStage(AnalysisStage):
                 out.append(f)
             return out
 
+        # Chamado sem fotos: a validação de fotos não é avaliada e o peso dela sai da conta. O que os documentos apontaram
+        # (ilegível, de outro chamado, data fora do período) conta no Escopo, para não se perder.
+        skipped: frozenset[ValidationResult] = frozenset()
+        if getattr(ctx.ticket.data, "without_photos", False):
+            skipped = frozenset({ValidationResult.PHOTOS})
+            ctx.findings = [
+                f.model_copy(update={"validation": ValidationResult.SCOPE})
+                if f.validation == ValidationResult.PHOTOS
+                else f
+                for f in ctx.findings
+            ]
+
         # (1) Ajusta os apontamentos gerais e os de cada item à régua da esteira.
         ctx.findings = adjust(ctx.findings)
         for item in ctx.items:
@@ -89,8 +101,16 @@ class ScoringStage(AnalysisStage):
             scorer.filter_phase(findings, self.cfg.pipeline.phase)
         )
         ctx.score = scorer.compute(
-            ctx.findings, ctx.confidence_reducers, ctx.amount_at_issue_pct
+            ctx.findings,
+            ctx.confidence_reducers,
+            ctx.amount_at_issue_pct,
+            skipped=skipped,
         )
+        # (6) Documento não cobrado (chamado sem nenhuma imagem): quem aprova precisa saber que ele não foi visto.
+        waived = [r.description for r in ctx.checklist.requirements if r.waived_document] if ctx.checklist else []
+        if waived and ctx.score.recommendation.proceeds:
+            reason = f"{ctx.score.recommendation_reason}; não enviado e não cobrado: {', '.join(waived)}"
+            ctx.score = ctx.score.model_copy(update={"recommendation_reason": reason})
 
     @staticmethod
     def measures(ctx: AnalysisContext, total: float) -> Measures:

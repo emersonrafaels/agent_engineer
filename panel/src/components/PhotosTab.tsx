@@ -1,7 +1,7 @@
 import { Lock } from "lucide-react";
 import { useEffect } from "react";
 import type { Assessment } from "../api";
-import { MOMENT_LABEL } from "../format";
+import { MOMENT_LABEL, withoutPhotos } from "../format";
 import type { LightboxItem } from "./ui/Lightbox";
 import { Tooltip } from "./ui/Tooltip";
 import { SentenceList } from "./ui/RichText";
@@ -15,6 +15,13 @@ const MATCH = {
 
 export function PhotosTab({ p, base, openPhoto, highlight = [] }: { p: Assessment; base: string; openPhoto: (items: LightboxItem[], index: number) => void; highlight?: string[] }) {
   useScrollToHighlight(highlight.map((f) => `photo-${f}`));
+  if (withoutPhotos(p)) {
+    return (
+      <p className="max-w-[70ch] text-muted">
+        Este chamado veio sem fotos. As conferências que dependem de imagem não foram feitas e a nota de Fotos ficou fora do score. Escopo, orçamento, preços, contrato e documentos foram conferidos normalmente.
+      </p>
+    );
+  }
   if (!p.photos.length) return <p className="text-muted">Nenhuma foto analisada neste chamado.</p>;
   // pareceres antigos gravaram has_done_service_photo (sim/não); os novos, done_service (yes/partial/no/undetermined)
   const summary = p.photo_summary as { has_before_photo: boolean; problem_assessment?: string; done_service?: keyof typeof MATCH; has_done_service_photo?: boolean; done_justification: string } | null;

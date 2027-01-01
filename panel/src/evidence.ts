@@ -1,5 +1,5 @@
 import type { Assessment, EvaluatedItem, EvaluatedPhoto, Finding, Recommendation, RelatedTicket, RubricInfo, ValidationKind } from "./api";
-import { VALIDATIONS, explainFindings } from "./format";
+import { VALIDATIONS, explainFindings, rubricFor, withoutPhotos } from "./format";
 
 // ============================================================================ onde está o erro
 export interface Located {
@@ -111,7 +111,8 @@ export function underCurrentRule(p: Assessment, rubric: RubricInfo): CurrentRule
 
 // ============================================================================ e se este apontamento não procedesse?
 export interface Simulation {
-  grades: Record<ValidationKind, number>;
+  /** photos null: chamado sem fotos */
+  grades: Record<ValidationKind, number | null>;
   score: number;
   confidence: "high" | "medium" | "low";
   recommendation: Recommendation;
@@ -123,8 +124,9 @@ export interface Simulation {
  * Reaplica a régua (atest/score.py) sem os tipos de apontamento marcados como improcedentes.
  * Serve para a pessoa analista ver, antes de registrar, o que a régua decidiria com a revisão dela.
  */
-export function simulate(stored: Assessment, rubric: RubricInfo, removed: Set<string>): Simulation | null {
+export function simulate(stored: Assessment, current: RubricInfo, removed: Set<string>): Simulation | null {
   if (stored.score === null || !stored.grades) return null;
+  const rubric = rubricFor(stored, current);
   const p = underCurrentRule(stored, rubric).p;
   // o teto do valor em questão é refeito abaixo, com o valor que sobra
   const kept = p.findings.filter((f) => !removed.has(f.kind) && f.kind !== "relevant_amount_at_issue");
@@ -161,7 +163,7 @@ export function simulate(stored: Assessment, rubric: RubricInfo, removed: Set<st
     // ponto a esclarecer (ex.: preço sem referência para comparar): aprova com ressalvas
     if (recommendation === "approve" && kept.some((f, k) => f.caveats && !impacts[k].absorbedBy)) recommendation = "approve_with_caveats";
   }
-  return { grades, score, confidence, recommendation, kept: kept.length };
+  return { grades: { ...grades, photos: withoutPhotos(stored) ? null : grades.photos }, score, confidence, recommendation, kept: kept.length };
 }
 
 // ============================================================================ por que esta recomendação?

@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000003",
+  "workstream": "SETA",
+  "maintenance_type": "preventive",
+  "moment": "execution",
+  "category": "air_conditioning",
+  "symptom": "preventive_maintenance",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "salão de atendimento"
+  },
+  "supplier": {
+    "name": "Fornecedor Épsilon Climatização Ltda.",
+    "cnpj": "56.789.012/0001-34"
+  },
+  "requested_scope": "Manutenção preventiva (PMOC) dos 4 aparelhos split do salão de atendimento: limpeza, higienização e verificação.",
+  "quoted_value": 1140.0,
+  "dates": {
+    "opening": "2026-01-22",
+    "supplier_submission": "2026-01-25",
+    "manager_review": "2026-01-26",
+    "closing": "2026-01-31"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_EPS-V0003.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7689,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-25"
+    },
+    {
+      "file_name": "IMG_20260123_084931.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 281282,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-25"
+    },
+    {
+      "file_name": "IMG_20260124_091113.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 140241,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-25"
+    },
+    {
+      "file_name": "IMG_20260124_104942.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 171180,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-25"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0122",
+  "actual_decision": "approve"
+}

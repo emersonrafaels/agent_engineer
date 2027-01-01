@@ -1,0 +1,825 @@
+{
+  "ticket_id": "05000030",
+  "workstream": "SISR",
+  "category": "alarm",
+  "symptom": "false_alarm",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "branch": {
+    "code": "5310",
+    "name": "Salvador Pituba",
+    "environment": "backoffice"
+  },
+  "supplier": "Fornecedor Kappa Alarmes Ltda.",
+  "quoted_value": 530.0,
+  "requested_scope": "Sensor IVP do backoffice com disparos falsos: substituir o sensor e testar a zona.",
+  "generated_at": "2026-12-31T15:06:59.642442",
+  "rubric_version": "2026-12-v15",
+  "prompts_version": "2026-12-v26",
+  "config_signature": "9d4ac8caabf0",
+  "phase": 2,
+  "mode": "simulated",
+  "batch_mode": "sync",
+  "models": {
+    "main": "anthropic:claude-sonnet-5-5",
+    "fast": "anthropic:claude-sonnet-5-5"
+  },
+  "run_id": "20261231-150642-c44e",
+  "record_id": 157,
+  "checklist": {
+    "category": "alarm",
+    "maintenance": "corrective",
+    "moment": "execution",
+    "complete": true,
+    "uploaded": 4,
+    "total": 4,
+    "requirements": [
+      {
+        "id": "quote",
+        "description": "Orçamento na planilha Excel padrão",
+        "met": true,
+        "attachments": [
+          "Orcamento_KAP-V0030.xlsx"
+        ]
+      },
+      {
+        "id": "equipment_photo",
+        "description": "Foto do dispositivo instalado",
+        "met": true,
+        "attachments": [
+          "IMG_20261001_081354.jpg",
+          "IMG_20261005_095458.jpg",
+          "WhatsApp Image 2026-10-06 at 15.44.38.jpeg"
+        ]
+      },
+      {
+        "id": "panel_photo",
+        "description": "Foto da central ou do teclado com o teste",
+        "met": true,
+        "attachments": [
+          "IMG_20261005_104424.jpg"
+        ]
+      },
+      {
+        "id": "certificate",
+        "description": "Termo de conclusão assinado pela agência",
+        "met": true,
+        "attachments": [
+          "IMG_20261006_190500.jpg"
+        ]
+      }
+    ],
+    "missing": []
+  },
+  "attachments": [
+    {
+      "index": 1,
+      "name": "Orcamento_KAP-V0030.xlsx",
+      "category": "quote_doc",
+      "moment": "undetermined",
+      "readable": true,
+      "short_description": "Orçamento KAP-V0030: 3 itens, R$ 530.00"
+    },
+    {
+      "index": 2,
+      "name": "IMG_20261001_081354.jpg",
+      "category": "equipment_photo",
+      "moment": "before",
+      "readable": true,
+      "short_description": "Sensor antigo amarelado"
+    },
+    {
+      "index": 3,
+      "name": "IMG_20261005_095458.jpg",
+      "category": "equipment_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Sensor novo instalado"
+    },
+    {
+      "index": 4,
+      "name": "IMG_20261005_104424.jpg",
+      "category": "alarm_panel_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Teclado indicando zona OK"
+    },
+    {
+      "index": 5,
+      "name": "WhatsApp Image 2026-10-06 at 15.44.38.jpeg",
+      "category": "equipment_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Sensor novo instalado"
+    },
+    {
+      "index": 6,
+      "name": "IMG_20261006_190500.jpg",
+      "category": "completion_certificate_doc",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Termo de conclusão assinado"
+    }
+  ],
+  "recommendation": "return_locked",
+  "recommendation_reason": "Trava de integridade: foto reaproveitada de outro chamado. Devolver qualquer que seja a nota",
+  "score": 76,
+  "grades": {
+    "scope": 100,
+    "quote": 100,
+    "photos": 40
+  },
+  "confidence": "high",
+  "confidence_reducers": [],
+  "findings": [
+    {
+      "kind": "reused_photo",
+      "validation": "photos",
+      "severity": "critical",
+      "discount": 60,
+      "description": "Foto reaproveitada de outro chamado",
+      "evidence": "Foto idêntica ou muito semelhante à do chamado 05000028 (IMG_20260914_094218.jpg)",
+      "reference": "WhatsApp Image 2026-10-06 at 15.44.38.jpeg",
+      "headline": "",
+      "lock": true,
+      "reduces_confidence": false,
+      "phase": 2,
+      "amount_at_issue": 0.0,
+      "absorbed_by": "",
+      "returns": false,
+      "review": false,
+      "caveats": false,
+      "extent": 1.0,
+      "extent_label": ""
+    }
+  ],
+  "amount_at_issue": 0.0,
+  "amount_at_issue_pct": 0.0,
+  "scope": {
+    "local": "(simulado)",
+    "environment": "(simulado)",
+    "equipment": "",
+    "requested_services": [
+      "(simulado a partir do gabarito)"
+    ],
+    "mentioned_quantities": [],
+    "acceptance_criteria": [
+      "(simulado)"
+    ],
+    "expected_evidence": [],
+    "before_evidence_applicable": true,
+    "consistent_with_category_symptom": true,
+    "coherence_note": "",
+    "vague_scope": false,
+    "vague_reason": ""
+  },
+  "items": [
+    {
+      "n": 1,
+      "description": "Visita técnica",
+      "unit": "vb",
+      "lpu": true,
+      "quantity": 1.0,
+      "unit_value": 280.0,
+      "total_value": 280.0,
+      "classification": "compliant",
+      "reason": "(simulado) aderente",
+      "lpu_code": "SIS-001",
+      "reference_price": 280.0,
+      "lpu_price": 280.0,
+      "bdi": 1.0,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 0.0,
+      "findings": []
+    },
+    {
+      "n": 2,
+      "description": "Sensor IVP com fio",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 1.0,
+      "unit_value": 140.0,
+      "total_value": 140.0,
+      "classification": "compliant",
+      "reason": "(simulado) aderente",
+      "lpu_code": "ALA-002",
+      "reference_price": 140.0,
+      "lpu_price": 140.0,
+      "bdi": 1.0,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 0.0,
+      "findings": []
+    },
+    {
+      "n": 3,
+      "description": "Mão de obra substituição de sensor",
+      "unit": "un",
+      "lpu": true,
+      "quantity": 1.0,
+      "unit_value": 110.0,
+      "total_value": 110.0,
+      "classification": "compliant",
+      "reason": "(simulado) aderente",
+      "lpu_code": "ALA-003",
+      "reference_price": 110.0,
+      "lpu_price": 110.0,
+      "bdi": 1.0,
+      "similar_lpu": null,
+      "expected_quantity_max": null,
+      "contract_price": null,
+      "contract_clause": "",
+      "amount_at_issue": 0.0,
+      "findings": []
+    }
+  ],
+  "quote_notes": [],
+  "service_coverage": [
+    {
+      "n": 1,
+      "service": "(simulado a partir do gabarito)",
+      "items": [
+        1,
+        2,
+        3
+      ],
+      "covered": "yes",
+      "note": "(simulado)"
+    }
+  ],
+  "photos": [
+    {
+      "file": "IMG_20261001_081354.jpg",
+      "environment": "",
+      "what_it_shows": "Sensor antigo amarelado",
+      "moment": "before",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-10-01T08:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261005_095458.jpg",
+      "environment": "",
+      "what_it_shows": "Sensor novo instalado",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-10-05T09:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "IMG_20261005_104424.jpg",
+      "environment": "",
+      "what_it_shows": "Teclado indicando zona OK",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": "2026-10-05T10:15:00",
+      "reused_from": null,
+      "integrity_signals": [],
+      "source": "",
+      "page": 0,
+      "context": ""
+    },
+    {
+      "file": "WhatsApp Image 2026-10-06 at 15.44.38.jpeg",
+      "environment": "",
+      "what_it_shows": "Sensor novo instalado",
+      "moment": "after",
+      "readable": true,
+      "matches_scope": "yes",
+      "reason": "(simulado)",
+      "covered_items": [],
+      "contradicts_report": "",
+      "exif_date": null,
+      "reused_from": "05000028/IMG_20260914_094218.jpg",
+      "integrity_signals": [
+        "Semelhante à foto IMG_20260914_094218.jpg do chamado 05000028 (distância 0)"
+      ],
+      "source": "",
+      "page": 0,
+      "context": ""
+    }
+  ],
+  "photo_summary": {
+    "has_before_photo": true,
+    "problem_assessment": "",
+    "done_justification": "(simulado)",
+    "done_service": "yes",
+    "items_without_photo": [],
+    "quantity_checks": [],
+    "notes": ""
+  },
+  "documents": [
+    {
+      "file": "IMG_20261006_190500.jpg",
+      "kind": "other",
+      "handwritten": false,
+      "legible": "yes",
+      "transcription": "(simulado) Termo de conclusão assinado",
+      "issuer": "",
+      "service_date": "",
+      "start_time": "",
+      "end_time": "",
+      "branch": "",
+      "problem": "",
+      "solution": "",
+      "has_signature": true,
+      "service_status": "undetermined",
+      "prices": [],
+      "answers": [],
+      "matches_ticket": "yes",
+      "divergences": [],
+      "reason": "(simulado)"
+    }
+  ],
+  "related": {
+    "window_days": 60,
+    "include_still_open": true,
+    "min_probability": 70,
+    "show_probability": 40,
+    "candidates_found": 1,
+    "tickets": [
+      {
+        "ticket_id": "05000027",
+        "source": "tickets",
+        "opening": "2026-08-26",
+        "status": "closed",
+        "is_open": false,
+        "category": "cctv",
+        "category_label": "Cftv",
+        "symptom_label": "Imagem com defeito",
+        "environment": "autoatendimento",
+        "scope": "Câmera do autoatendimento com imagem desfocada: limpeza e ajuste de foco.",
+        "supplier": "Fornecedor Lambda Monitoramento Ltda.",
+        "quoted_value": 460.0,
+        "days_apart": 35,
+        "in_window": true,
+        "probability": 10,
+        "relation": "different",
+        "reason": "(simulado a partir do gabarito)",
+        "matching_points": [],
+        "differences": [
+          "(simulado)"
+        ],
+        "flagged": false
+      }
+    ],
+    "skipped": ""
+  },
+  "coherence": {
+    "reported_problem": "(simulado)",
+    "cause": "undetermined",
+    "cause_evidence": "",
+    "category_fits": true,
+    "symptom_fits": true,
+    "suggested_category": "",
+    "suggested_symptom": "",
+    "classification_note": "",
+    "solution": "(simulado)",
+    "solution_coherent": "yes",
+    "solution_note": "",
+    "ticket_cause": ""
+  },
+  "contract": {
+    "found": false,
+    "note": "Sem contrato publicado de Fornecedor Kappa Alarmes Ltda. para Alarme vigente em 30/09/2026",
+    "contract_id": null,
+    "key": "",
+    "version": "",
+    "supplier_name": "",
+    "categories": [],
+    "valid_from": null,
+    "valid_to": null,
+    "object": "",
+    "object_fits": "",
+    "pdf_sha": "",
+    "pdf_name": ""
+  },
+  "bdi": {
+    "found": true,
+    "factor": 1.0,
+    "region": "Nordeste",
+    "workstream": "SISR",
+    "note": ""
+  },
+  "summary": "Devolver (trava de integridade). Trava de integridade: foto reaproveitada de outro chamado. Devolver qualquer que seja a nota. 1 apontamento(s): foto reaproveitada de outro chamado (WhatsApp Image 2026-10-06 at 15.44.38.jpeg).",
+  "supplier_message": "Enviar fotos originais deste chamado.",
+  "llm_calls": [
+    {
+      "task": "identify_attachments",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.177034",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "attachments": [
+          {
+            "index": 2,
+            "category": "equipment_photo",
+            "moment": "before",
+            "readable": true,
+            "short_description": "Sensor antigo amarelado"
+          },
+          {
+            "index": 3,
+            "category": "equipment_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Sensor novo instalado"
+          },
+          {
+            "index": 4,
+            "category": "alarm_panel_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Teclado indicando zona OK"
+          },
+          {
+            "index": 5,
+            "category": "equipment_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Sensor novo instalado"
+          },
+          {
+            "index": 6,
+            "category": "completion_certificate_doc",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Termo de conclusão assinado"
+          }
+        ]
+      }
+    },
+    {
+      "task": "scope",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.179502",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "local": "(simulado)",
+        "environment": "(simulado)",
+        "equipment": "",
+        "requested_services": [
+          "(simulado a partir do gabarito)"
+        ],
+        "mentioned_quantities": [],
+        "acceptance_criteria": [
+          "(simulado)"
+        ],
+        "expected_evidence": [],
+        "before_evidence_applicable": true,
+        "consistent_with_category_symptom": true,
+        "coherence_note": "",
+        "vague_scope": false,
+        "vague_reason": ""
+      }
+    },
+    {
+      "task": "related_tickets",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.208355",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "judgments": [
+          {
+            "ticket_id": "05000027",
+            "relation": "different",
+            "probability": 10,
+            "matching_points": [],
+            "differences": [
+              "(simulado)"
+            ],
+            "reason": "(simulado a partir do gabarito)"
+          }
+        ]
+      }
+    },
+    {
+      "task": "quote_review",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.223821",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "items": [
+          {
+            "n": 1,
+            "classification": "compliant",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "SIS-001",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 2,
+            "classification": "compliant",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "ALA-002",
+            "similar_lpu_code": "NO_REFERENCE"
+          },
+          {
+            "n": 3,
+            "classification": "compliant",
+            "reason": "(simulado) aderente",
+            "expected_quantity_max": -1.0,
+            "plausible_quantity": true,
+            "duplicate_of": 0,
+            "lpu_code": "ALA-003",
+            "similar_lpu_code": "NO_REFERENCE"
+          }
+        ],
+        "service_coverage": [
+          {
+            "n": 1,
+            "service": "(simulado a partir do gabarito)",
+            "items": [
+              1,
+              2,
+              3
+            ],
+            "covered": "yes",
+            "note": "(simulado)"
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "task": "photos",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.371469",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "photos": [
+          {
+            "index": 2,
+            "environment": "",
+            "what_it_shows": "Sensor antigo amarelado",
+            "moment": "before",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 3,
+            "environment": "",
+            "what_it_shows": "Sensor novo instalado",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 4,
+            "environment": "",
+            "what_it_shows": "Teclado indicando zona OK",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          },
+          {
+            "index": 5,
+            "environment": "",
+            "what_it_shows": "Sensor novo instalado",
+            "moment": "after",
+            "readable": true,
+            "matches_scope": "yes",
+            "reason": "(simulado)",
+            "covered_items": [],
+            "contradicts_report": ""
+          }
+        ],
+        "has_before_photo": true,
+        "problem_assessment": "",
+        "done_justification": "(simulado)",
+        "done_service": "yes",
+        "items_without_photo": [],
+        "quantity_checks": [],
+        "notes": ""
+      }
+    },
+    {
+      "task": "documents",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.637940",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "documents": [
+          {
+            "index": 6,
+            "kind": "other",
+            "handwritten": false,
+            "legible": "yes",
+            "transcription": "(simulado) Termo de conclusão assinado",
+            "issuer": "",
+            "service_date": "",
+            "start_time": "",
+            "end_time": "",
+            "branch": "",
+            "problem": "",
+            "solution": "",
+            "has_signature": true,
+            "service_status": "undetermined",
+            "prices": [],
+            "answers": [],
+            "matches_ticket": "yes",
+            "divergences": [],
+            "reason": "(simulado)"
+          }
+        ],
+        "notes": ""
+      }
+    },
+    {
+      "task": "coherence",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.639375",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "reported_problem": "(simulado)",
+        "cause": "undetermined",
+        "cause_evidence": "",
+        "category_fits": true,
+        "symptom_fits": true,
+        "suggested_category": "",
+        "suggested_symptom": "",
+        "classification_note": "",
+        "solution": "(simulado)",
+        "solution_coherent": "yes",
+        "solution_note": ""
+      }
+    },
+    {
+      "task": "assessment",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:06:59.641501",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "summary": "Devolver (trava de integridade). Trava de integridade: foto reaproveitada de outro chamado. Devolver qualquer que seja a nota. 1 apontamento(s): foto reaproveitada de outro chamado (WhatsApp Image 2026-10-06 at 15.44.38.jpeg).",
+        "supplier_message": "Enviar fotos originais deste chamado."
+      }
+    }
+  ],
+  "duration_s": 0.6,
+  "stage_durations_s": {
+    "checklist": 0.134,
+    "scope": 0.001,
+    "related": 0.029,
+    "quote": 0.016,
+    "contract": 0.002,
+    "photos": 0.379,
+    "documents": 0.031,
+    "coherence": 0.001,
+    "score": 0.0,
+    "assessment": 0.001
+  },
+  "cost_usd": 0.0,
+  "cost_brl": 0.0
+}

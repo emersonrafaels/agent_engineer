@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000013",
+  "workstream": "SETA",
+  "maintenance_type": "preventive",
+  "moment": "execution",
+  "category": "air_conditioning",
+  "symptom": "preventive_maintenance",
+  "branch": {
+    "code": "0731",
+    "name": "Ag. Vila Prudente",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Épsilon Climatização Ltda.",
+    "cnpj": "56.789.012/0001-34"
+  },
+  "requested_scope": "Manutenção preventiva (PMOC) dos 3 aparelhos split do backoffice: limpeza, higienização e verificação.",
+  "quoted_value": 855.0,
+  "dates": {
+    "opening": "2026-04-16",
+    "supplier_submission": "2026-04-21",
+    "manager_review": "2026-04-22",
+    "closing": "2026-04-24"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_EPS-V0013.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7680,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-21"
+    },
+    {
+      "file_name": "IMG_20260417_082945.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 214958,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-21"
+    },
+    {
+      "file_name": "IMG_20260420_093139.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 97291,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-21"
+    },
+    {
+      "file_name": "IMG_20260420_101126.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 196381,
+      "sent_by": "supplier",
+      "data_upload": "2026-04-21"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-0731-0416",
+  "actual_decision": "approve"
+}

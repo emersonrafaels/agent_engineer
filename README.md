@@ -47,6 +47,7 @@ Se o `ticket` não trouxer a lista `attachments`, ela é montada a partir dos ar
 - Modo e modelos vêm da mesma configuração (`ATEST_ENV`, `ATEST_EXECUTION__MODE=api`, chaves no ambiente).
 
 Outros comandos:
+- `python main.py --check-catalog BASE.xlsx`: confere uma base de categorias nova antes de trocar a atual, sem gravar nada ([passo a passo](data/references/README.md#trocar-a-base-de-categorias)).
 - `python main.py --export-viewer [PASTA]`: versão de leitura em um HTML/ASPX para compartilhar ([viewer/README.md](viewer/README.md)).
 - `python -m pytest -q`: testes (regras, planilhas, integridade das fotos, pipeline, SDK com servidor falso, Message Batches, provedores, roteamento e contingência, métricas, API do painel, gerador de fotos).
 - [`docs/reusar-capacidades.md`](docs/reusar-capacidades.md): como outro projeto reusa as capacidades (libs, núcleo `atest`, Lambda/API), com exemplos em `examples/reuso/`.

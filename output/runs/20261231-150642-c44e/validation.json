@@ -1,0 +1,587 @@
+{
+  "n": 36,
+  "no_ground_truth": 0,
+  "classes": [
+    "approve",
+    "approve_with_caveats",
+    "detailed_review",
+    "return_to_supplier",
+    "return_locked",
+    "checklist_returned"
+  ],
+  "matrix": [
+    [
+      22,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      3,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      5,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "accuracy": {
+    "value": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+  },
+  "balanced_accuracy": 1.0,
+  "kappa": 1.0,
+  "problem_catch": {
+    "tp": 11,
+    "fp": 0,
+    "fn": 0,
+    "tn": 25,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "specificity": 1.0
+  },
+  "problem_catch_f1_ci": {
+    "value": 1.0,
+    "ci_low": 1.0,
+    "ci_high": 1.0
+  },
+  "checklist_accuracy": 1.0,
+  "findings": [
+    {
+      "kind": "relevant_amount_at_issue",
+      "support": 7,
+      "tp": 7,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "price_above_reference",
+      "support": 4,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "out_of_scope_item",
+      "support": 3,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "possible_duplicate_ticket",
+      "support": 3,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "quantity_above_expected",
+      "support": 2,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "photo_mismatch",
+      "support": 2,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "reused_photo",
+      "support": 2,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "photo_dated_before",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "unjustified_replacement",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "missing_before_photo",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "missing_after_photo",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "duplicate_item",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "vague_scope",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "spreadsheet_mismatch",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  ],
+  "findings_micro": {
+    "tp": 30,
+    "fp": 0,
+    "fn": 0,
+    "tn": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "specificity": null
+  },
+  "finding_macro_f1": 1.0,
+  "score_pairs": [
+    {
+      "ticket_id": "05000001",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000002",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000003",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000004",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000005",
+      "expected": 94,
+      "obtained": 94
+    },
+    {
+      "ticket_id": "05000006",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000007",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000008",
+      "expected": 86,
+      "obtained": 86
+    },
+    {
+      "ticket_id": "05000009",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000010",
+      "expected": 93,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000011",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000012",
+      "expected": 96,
+      "obtained": 96
+    },
+    {
+      "ticket_id": "05000013",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000014",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000015",
+      "expected": 90,
+      "obtained": 90
+    },
+    {
+      "ticket_id": "05000016",
+      "expected": 91,
+      "obtained": 91
+    },
+    {
+      "ticket_id": "05000017",
+      "expected": 67,
+      "obtained": 67
+    },
+    {
+      "ticket_id": "05000018",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000019",
+      "expected": 94,
+      "obtained": 94
+    },
+    {
+      "ticket_id": "05000020",
+      "expected": 91,
+      "obtained": 91
+    },
+    {
+      "ticket_id": "05000021",
+      "expected": 86,
+      "obtained": 86
+    },
+    {
+      "ticket_id": "05000022",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000023",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000024",
+      "expected": 93,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000025",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000027",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000028",
+      "expected": 93,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000029",
+      "expected": 92,
+      "obtained": 92
+    },
+    {
+      "ticket_id": "05000030",
+      "expected": 76,
+      "obtained": 76
+    },
+    {
+      "ticket_id": "05000031",
+      "expected": 76,
+      "obtained": 76
+    },
+    {
+      "ticket_id": "05000032",
+      "expected": 84,
+      "obtained": 84
+    },
+    {
+      "ticket_id": "05000033",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000034",
+      "expected": 93,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000035",
+      "expected": 94,
+      "obtained": 94
+    },
+    {
+      "ticket_id": "05000036",
+      "expected": 60,
+      "obtained": 60
+    }
+  ],
+  "score_mae": 0.0,
+  "score_rmse": 0.0,
+  "score_bias": 0.0,
+  "score_pearson": 1.0,
+  "expected_amount_at_issue": 5672.53,
+  "obtained_amount_at_issue": 5672.53,
+  "amount_at_issue_mae": 0.0,
+  "by_category": [
+    {
+      "name": "painting",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "cctv",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "air_conditioning",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "plumbing",
+      "n": 2,
+      "hits": 2,
+      "accuracy": 1.0
+    },
+    {
+      "name": "lighting",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "alarm",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "waterproofing",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "electrical",
+      "n": 5,
+      "hits": 5,
+      "accuracy": 1.0
+    },
+    {
+      "name": "metalwork",
+      "n": 2,
+      "hits": 2,
+      "accuracy": 1.0
+    },
+    {
+      "name": "cctv_and_alarm",
+      "n": 3,
+      "hits": 3,
+      "accuracy": 1.0
+    }
+  ],
+  "by_service_template": [
+    {
+      "name": "painting",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "camera",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "hvac",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "sink",
+      "n": 2,
+      "hits": 2,
+      "accuracy": 1.0
+    },
+    {
+      "name": "lamps",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "sensor",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "infiltration",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "outlets",
+      "n": 5,
+      "hits": 5,
+      "accuracy": 1.0
+    },
+    {
+      "name": "door",
+      "n": 2,
+      "hits": 2,
+      "accuracy": 1.0
+    },
+    {
+      "name": "preventive",
+      "n": 3,
+      "hits": 3,
+      "accuracy": 1.0
+    }
+  ],
+  "operations": {
+    "latency_p50_s": 0.44,
+    "latency_p95_s": 0.96,
+    "avg_cost_brl": 0.0,
+    "p95_cost_brl": 0.0,
+    "total_cost_brl": 0.0,
+    "avg_input_tokens": 0.0,
+    "avg_output_tokens": 0.0
+  },
+  "mismatches": [],
+  "gate": [
+    {
+      "metric": "Acurácia da recomendação",
+      "value": 1.0,
+      "limit": 0.85,
+      "direction": ">=",
+      "passed": true
+    },
+    {
+      "metric": "Kappa de Cohen",
+      "value": 1.0,
+      "limit": 0.75,
+      "direction": ">=",
+      "passed": true
+    },
+    {
+      "metric": "F1 dos apontamentos (micro)",
+      "value": 1.0,
+      "limit": 0.8,
+      "direction": ">=",
+      "passed": true
+    },
+    {
+      "metric": "Erro médio do score",
+      "value": 0.0,
+      "limit": 8.0,
+      "direction": "<=",
+      "passed": true
+    }
+  ],
+  "gate_passed": true
+}

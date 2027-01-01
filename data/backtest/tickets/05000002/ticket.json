@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000002",
+  "workstream": "SISR",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "cctv",
+  "symptom": "degraded_image",
+  "branch": {
+    "code": "0731",
+    "name": "Ag. Vila Prudente",
+    "environment": "autoatendimento"
+  },
+  "supplier": {
+    "name": "Fornecedor Lambda Monitoramento Ltda.",
+    "cnpj": "11.222.333/0001-44"
+  },
+  "requested_scope": "Câmera do autoatendimento com imagem desfocada: limpeza e ajuste de foco.",
+  "quoted_value": 460.0,
+  "dates": {
+    "opening": "2026-01-14",
+    "supplier_submission": "2026-01-16",
+    "manager_review": "2026-01-17",
+    "closing": "2026-01-22"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_LAM-V0002.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7574,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-16"
+    },
+    {
+      "file_name": "IMG_20260115_081727.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 193835,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-16"
+    },
+    {
+      "file_name": "IMG_20260115_094450.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 262528,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-16"
+    },
+    {
+      "file_name": "IMG_20260115_101441.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 233652,
+      "sent_by": "supplier",
+      "data_upload": "2026-01-16"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-0731-0114",
+  "actual_decision": "approve"
+}

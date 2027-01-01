@@ -275,7 +275,7 @@ function RecommendationBody({ p, rubric, focusFinding, onSwitch, onClose }: Prop
   const path = useMemo(() => decisionPath(p, rubric), [p, rubric]);
   const cur = useMemo(() => underCurrentRule(p, rubric), [p, rubric]);
   const go = (i: number) => { onClose(); focusFinding(i); };
-  const missing = p.checklist.requirements.filter((r) => !r.met).map((r) => r.description);
+  const missing = p.checklist.requirements.filter((r) => !r.met && !r.waived).map((r) => r.description);
 
   // apontamentos decisivos: tirar só este tipo muda a recomendação
   const decisive = useMemo(() => {

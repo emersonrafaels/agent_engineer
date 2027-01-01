@@ -106,6 +106,8 @@ class TicketForm(BaseModel):
     import_batch: str = ""
     external_ref: str = ""
     actual_decision: Recommendation | None = None
+    # importação em lote: aceita categoria, sintoma e local de um cadastro anterior (chamados do passado)
+    accept_former: bool = False
 
 
 class TicketWriter:
@@ -124,23 +126,29 @@ class TicketWriter:
     def check_catalog(self, form: TicketForm) -> tuple[CatalogEntry, CatalogEntry, CatalogEntry | None]:
         """Categoria, sintoma e local existem, estão ativos e valem para a esteira e a categoria escolhidas.
 
+        Com `form.accept_former` (importação em lote), vale também o que é de um cadastro anterior.
+
         Raises:
             TicketInputError: com o motivo em português.
         """
-        catalog, ws = self.catalog, form.workstream
-        cat = next((e for e in catalog.categories if e.value == form.category and e.enabled), None)
+        catalog, ws, former = self.catalog, form.workstream, form.accept_former
+
+        def find(entries: list[CatalogEntry], code: str) -> CatalogEntry | None:
+            return next((e for e in entries if e.value == code and (e.enabled or former)), None)
+
+        cat = find(catalog.categories, form.category)
         if cat is None:
             raise TicketInputError(f"Categoria '{form.category}' não está cadastrada (ou está desativada).")
         if cat.workstreams and ws not in cat.workstreams:
             raise TicketInputError(f"A categoria {cat.label} não é da esteira {ws.value}.")
-        sym = next((e for e in catalog.symptoms if e.value == form.symptom and e.enabled), None)
+        sym = find(catalog.symptoms, form.symptom)
         if sym is None:
             raise TicketInputError(f"Sintoma '{form.symptom}' não está cadastrado (ou está desativado).")
-        if sym.categories and form.category not in sym.categories:
+        if not sym.fits(form.category, former):
             raise TicketInputError(f"O sintoma {sym.label} não vale para a categoria {cat.label}.")
         loc = None
         if form.environment:
-            loc = next((e for e in catalog.locations if e.value == form.environment and e.enabled), None)
+            loc = find(catalog.locations, form.environment)
             if loc is None:
                 raise TicketInputError(f"Local '{form.environment}' não está cadastrado (ou está desativado).")
             if loc.workstreams and ws not in loc.workstreams:
@@ -326,7 +334,7 @@ HELP: dict[str, str] = {
         "detalhada…). O backtest compara o Atest.AI com ela."
     ),
     "planilha_orcamento": "Caminho do Excel de orçamento (.xlsx), absoluto ou relativo à pasta do lote. Em branco: o único Excel da pasta de anexos.",
-    "pasta_anexos": "Opcional. Caminho da pasta com as fotos e documentos (JPG, PNG, WEBP, PDF). Sem fotos, o chamado é importado com aviso.",
+    "pasta_anexos": "Opcional. Caminho da pasta com as fotos e documentos (JPG, PNG, WEBP, PDF). Sem fotos, as outras validações rodam normalmente.",
     "anexos": "Opcional. Arquivos avulsos (fotos e PDFs), separados por ponto e vírgula.",
 }  # fmt: skip
 
@@ -518,11 +526,35 @@ def parse_maintenance(v: str) -> MaintenanceType | None:
 
 
 def match_entry(entries: list[CatalogEntry], text: str) -> CatalogEntry | None:
+    """Item do cadastro pelo código ou pelo nome; sem nenhum ativo, o de um cadastro anterior (chamados do passado)."""
     n = norm(text)
-    active = [e for e in entries if e.enabled]
-    return next((e for e in active if e.value == text.strip()), None) or next(
-        (e for e in active if n in (norm(e.value), norm(e.label))), None
-    )
+    for enabled in (True, False):
+        group = [e for e in entries if e.enabled == enabled]
+        found = next((e for e in group if e.value == text.strip()), None) or next(
+            (e for e in group if n in (norm(e.value), norm(e.label))), None
+        )
+        if found:
+            return found
+    return None
+
+
+def former_problems(form: TicketForm, catalog: Catalog) -> list[str]:
+    """Aviso para a linha classificada com um cadastro anterior: é cadastrada, mas a pessoa precisa saber."""
+    names = [
+        f"{one} “{catalog.label(kind, code)}”"
+        for kind, one, code in (
+            ("categories", "categoria", form.category),
+            ("symptoms", "sintoma", form.symptom),
+            ("locations", "local", form.environment),
+        )
+        if code and not catalog.active(kind, code)
+    ]
+    if names:
+        return [f"{', '.join(names)}: do cadastro anterior, fora da lista atual (aceito para chamados do passado)"]
+    symptom = next((e for e in catalog.symptoms if e.value == form.symptom), None)
+    if symptom and not symptom.fits(form.category):
+        return [f"o sintoma “{symptom.label}” valia para esta categoria só no cadastro anterior"]
+    return []
 
 
 def soft_problems(row: ManifestRow) -> list[str]:
@@ -575,8 +607,10 @@ def row_to_form(row: ManifestRow, catalog: Catalog, batch: str) -> TicketForm:
         else:
             category = cat.value
             if sym_text:
-                syms = [e for e in catalog.symptoms if not e.categories or cat.value in e.categories]
-                sym = match_entry(syms, sym_text)
+                # primeiro o que vale hoje; depois, o que valia no cadastro anterior
+                sym = match_entry([e for e in catalog.symptoms if e.fits(cat.value)], sym_text) or match_entry(
+                    [e for e in catalog.symptoms if e.fits(cat.value, former=True)], sym_text
+                )
                 if sym is None:
                     problems.append(f"sintoma '{sym_text}' não vale para a categoria {cat.label}")
                 else:
@@ -646,6 +680,7 @@ def row_to_form(row: ManifestRow, catalog: Catalog, batch: str) -> TicketForm:
         import_batch=batch,
         external_ref=t("referencia")[:80],
         actual_decision=decision,
+        accept_former=True,
     )
 
 
@@ -839,13 +874,17 @@ class BatchImporter:
                         out.errors.append(str(e2))
                 continue
             out.ok = True
-            out.warnings += soft_problems(mrow)
+            out.warnings += soft_problems(mrow) + former_problems(form, self.writer.catalog)
             out.supplier = ticket.supplier.name
             out.quote_total, out.n_items = quote.total_value, len(quote.items)
             out.n_photos = sum(ATTACHMENT_TYPES[p.suffix.lower()].startswith("image/") for p in attachments)
             out.n_documents = len(attachments) - out.n_photos
             if not out.n_photos:
-                out.warnings.append("sem fotos: a análise não vai conseguir confirmar os itens do orçamento")
+                out.warnings.append(
+                    "sem fotos: volta no checklist se a categoria exige foto"
+                    if self.writer.cfg.checklists.photos_required
+                    else "sem fotos: a validação de fotos não é avaliada; as outras rodam normalmente"
+                )
             if form.opened_on is None:
                 out.warnings.append("sem data de abertura: fica a data de hoje (o backtest cronológico perde o sentido)")
             if not quote.items:

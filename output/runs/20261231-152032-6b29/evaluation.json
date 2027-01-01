@@ -1,0 +1,613 @@
+{
+  "n": 36,
+  "exact_recommendation": 27,
+  "direction": 29,
+  "checklist": 35,
+  "avg_score_error": 13.0,
+  "by_kind": {
+    "duplicate_item": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "inconsistent_scope": {
+      "tp": 0,
+      "fp": 1,
+      "fn": 0
+    },
+    "missing_after_photo": {
+      "tp": 1,
+      "fp": 7,
+      "fn": 0
+    },
+    "missing_before_photo": {
+      "tp": 0,
+      "fp": 5,
+      "fn": 1
+    },
+    "out_of_scope_item": {
+      "tp": 2,
+      "fp": 3,
+      "fn": 1
+    },
+    "photo_dated_before": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "photo_mismatch": {
+      "tp": 2,
+      "fp": 6,
+      "fn": 0
+    },
+    "possible_duplicate_ticket": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0
+    },
+    "price_above_reference": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0
+    },
+    "quantity_above_expected": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "relevant_amount_at_issue": {
+      "tp": 6,
+      "fp": 8,
+      "fn": 1
+    },
+    "reused_photo": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0
+    },
+    "spreadsheet_mismatch": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0
+    },
+    "unjustified_replacement": {
+      "tp": 1,
+      "fp": 5,
+      "fn": 0
+    },
+    "unreadable_photo": {
+      "tp": 0,
+      "fp": 3,
+      "fn": 0
+    },
+    "unverifiable_quantity": {
+      "tp": 0,
+      "fp": 8,
+      "fn": 0
+    },
+    "vague_scope": {
+      "tp": 1,
+      "fp": 6,
+      "fn": 0
+    }
+  },
+  "by_ticket": [
+    {
+      "ticket_id": "05000001",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 87,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_before_photo",
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000002",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 86,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_after_photo"
+      ]
+    },
+    {
+      "ticket_id": "05000003",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 99,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "unreadable_photo"
+      ]
+    },
+    {
+      "ticket_id": "05000004",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 100,
+      "obtained_score": 79,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_before_photo",
+        "out_of_scope_item",
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000005",
+      "expected": "approve_with_caveats",
+      "obtained": "approve_with_caveats",
+      "expected_score": 94,
+      "obtained_score": 94,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000006",
+      "expected": "approve",
+      "obtained": "detailed_review",
+      "expected_score": 100,
+      "obtained_score": 90,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unreadable_photo",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000007",
+      "expected": "approve",
+      "obtained": "approve_with_caveats",
+      "expected_score": 100,
+      "obtained_score": 93,
+      "recommendation_ok": false,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000008",
+      "expected": "return_to_supplier",
+      "obtained": "return_to_supplier",
+      "expected_score": 86,
+      "obtained_score": 63,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000009",
+      "expected": "approve",
+      "obtained": "checklist_returned",
+      "expected_score": 100,
+      "obtained_score": null,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": false,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000010",
+      "expected": "detailed_review",
+      "obtained": "detailed_review",
+      "expected_score": 93,
+      "obtained_score": 60,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_after_photo",
+        "relevant_amount_at_issue",
+        "unjustified_replacement"
+      ]
+    },
+    {
+      "ticket_id": "05000011",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 100,
+      "obtained_score": 78,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unjustified_replacement"
+      ]
+    },
+    {
+      "ticket_id": "05000012",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 96,
+      "obtained_score": 96,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000013",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 86,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_after_photo",
+        "photo_mismatch"
+      ]
+    },
+    {
+      "ticket_id": "05000014",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 100,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000015",
+      "expected": "approve_with_caveats",
+      "obtained": "approve_with_caveats",
+      "expected_score": 90,
+      "obtained_score": 84,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_before_photo"
+      ]
+    },
+    {
+      "ticket_id": "05000016",
+      "expected": "approve_with_caveats",
+      "obtained": "approve_with_caveats",
+      "expected_score": 91,
+      "obtained_score": 70,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_after_photo",
+        "photo_mismatch",
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000017",
+      "expected": "return_to_supplier",
+      "obtained": "return_to_supplier",
+      "expected_score": 67,
+      "obtained_score": 47,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "inconsistent_scope",
+        "missing_after_photo",
+        "out_of_scope_item",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000018",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 88,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "photo_mismatch",
+        "unreadable_photo"
+      ]
+    },
+    {
+      "ticket_id": "05000019",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 94,
+      "obtained_score": 90,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [
+        "missing_before_photo"
+      ],
+      "extra": [
+        "photo_mismatch"
+      ]
+    },
+    {
+      "ticket_id": "05000020",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 91,
+      "obtained_score": 77,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000021",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 86,
+      "obtained_score": 46,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "out_of_scope_item",
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000022",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 94,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_before_photo"
+      ]
+    },
+    {
+      "ticket_id": "05000023",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 93,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000024",
+      "expected": "detailed_review",
+      "obtained": "detailed_review",
+      "expected_score": 93,
+      "obtained_score": 71,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000025",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 90,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "photo_mismatch"
+      ]
+    },
+    {
+      "ticket_id": "05000026",
+      "expected": "checklist_returned",
+      "obtained": "checklist_returned",
+      "expected_score": null,
+      "obtained_score": null,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000027",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 86,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_after_photo"
+      ]
+    },
+    {
+      "ticket_id": "05000028",
+      "expected": "detailed_review",
+      "obtained": "detailed_review",
+      "expected_score": 93,
+      "obtained_score": 93,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000029",
+      "expected": "return_to_supplier",
+      "obtained": "return_to_supplier",
+      "expected_score": 92,
+      "obtained_score": 92,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000030",
+      "expected": "return_locked",
+      "obtained": "return_locked",
+      "expected_score": 76,
+      "obtained_score": 68,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "unjustified_replacement"
+      ]
+    },
+    {
+      "ticket_id": "05000031",
+      "expected": "return_locked",
+      "obtained": "return_locked",
+      "expected_score": 76,
+      "obtained_score": 39,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000032",
+      "expected": "return_to_supplier",
+      "obtained": "return_to_supplier",
+      "expected_score": 84,
+      "obtained_score": 52,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "missing_before_photo",
+        "unjustified_replacement",
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000033",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 100,
+      "obtained_score": 93,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000034",
+      "expected": "approve",
+      "obtained": "approve_with_caveats",
+      "expected_score": 93,
+      "obtained_score": 83,
+      "recommendation_ok": false,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": [
+        "photo_mismatch"
+      ]
+    },
+    {
+      "ticket_id": "05000035",
+      "expected": "approve",
+      "obtained": "approve",
+      "expected_score": 94,
+      "obtained_score": 94,
+      "recommendation_ok": true,
+      "direction_ok": true,
+      "checklist_ok": true,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000036",
+      "expected": "return_to_supplier",
+      "obtained": "approve_with_caveats",
+      "expected_score": 60,
+      "obtained_score": 74,
+      "recommendation_ok": false,
+      "direction_ok": false,
+      "checklist_ok": true,
+      "missed": [
+        "out_of_scope_item",
+        "relevant_amount_at_issue"
+      ],
+      "extra": [
+        "missing_after_photo",
+        "unjustified_replacement"
+      ]
+    }
+  ]
+}

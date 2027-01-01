@@ -1,11 +1,11 @@
-import { ArrowDown, ArrowRight, Check, ChevronDown, ChevronRight, Copy, FileText, History, Link2, Lock, MapPin, MessageSquareText, ShieldAlert, ThumbsDown, ThumbsUp, Undo2, X } from "lucide-react";
+import { ArrowDown, ArrowRight, CameraOff, Check, ChevronDown, ChevronRight, Copy, FileText, History, Link2, Lock, MapPin, MessageSquareText, ShieldAlert, ThumbsDown, ThumbsUp, Undo2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, contractPdfUrl, type Assessment, type FindingFeedback, type RelatedTicket, type RubricInfo, type TicketDetail } from "../api";
 import { DuplicateModal } from "./DuplicateModal";
 import { ModeSwitch, QuickView, PARECER_MODE_EVENT, loadParecerMode, saveParecerMode, type ParecerMode } from "./QuickView";
 import { statusLabel, whenLabel } from "./RelatedBits";
 import { FindingFeedbackDialog } from "./FindingFeedbackDialog";
-import { brl, brl4, REC, SEVERITY, discountText, findingLabel, CONFIDENCE_LABEL, CONFIDENCE_TEXT, VALIDATIONS, VALIDATION_LABEL, VALIDATION_SHORT, explainFindings, GLOSSARY, pts, STAGE_LABEL, MAINTENANCE_LABEL, isMateriality, materialityText } from "../format";
+import { brl, brl4, REC, SEVERITY, discountText, findingLabel, CONFIDENCE_LABEL, CONFIDENCE_TEXT, VALIDATIONS, VALIDATION_LABEL, VALIDATION_SHORT, explainFindings, GLOSSARY, pts, STAGE_LABEL, MAINTENANCE_LABEL, isMateriality, materialityText, rubricFor, withoutPhotos } from "../format";
 import { locate, underCurrentRule } from "../evidence";
 import { ScoreGauge, tint } from "./ScoreBadge";
 import { ExplainDialog, type ExplainKind } from "./ExplainDialog";
@@ -39,7 +39,9 @@ interface Props {
  * Parecer na ordem do próprio fluxo: checklist mínimo → recomendação → conta do score → apontamentos →
  * mensagem ao fornecedor → decisão da pessoa analista (por último, depois de ler tudo).
  */
-export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }: Props) {
+export function AssessmentTab({ p, rubric: current, ticket, openPhoto, goTo, openTicket }: Props) {
+  // sem fotos, o peso de Fotos sai da conta
+  const rubric = useMemo(() => rubricFor(p, current), [p, current]);
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [unfounded, setUnfounded] = useState<Set<string>>(new Set());
@@ -133,7 +135,7 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
   const shownFindings = p.findings.length - (cap ? 1 : 0);
   const totalScorePts = impacts.reduce((s, i) => s + i.scorePts, 0);
   const countByKind = p.findings.reduce<Record<string, number>>((a, f) => ({ ...a, [f.kind]: (a[f.kind] ?? 0) + 1 }), {});
-  const missing = p.checklist.requirements.filter((r) => !r.met);
+  const missing = p.checklist.requirements.filter((r) => !r.met && !r.waived);
   let n = 0;
 
   return (
@@ -165,8 +167,8 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
         </div>
         <ul className="mt-3 grid gap-1.5 text-sm md:grid-cols-2">
           {p.checklist.requirements.map((r) => (
-            <li key={r.id} className={`flex items-start gap-2 rounded-md px-2 py-1 ${r.met ? "" : "bg-[#fbefed] text-bad"}`}>
-              {r.met ? <Check size={16} className="mt-0.5 shrink-0 text-ok" /> : <X size={16} className="mt-0.5 shrink-0" />}
+            <li key={r.id} className={`flex items-start gap-2 rounded-md px-2 py-1 ${r.met ? "" : r.waived ? "text-muted" : "bg-[#fbefed] text-bad"}`}>
+              {r.met ? <Check size={16} className="mt-0.5 shrink-0 text-ok" /> : r.waived ? <CameraOff size={16} className="mt-0.5 shrink-0" /> : <X size={16} className="mt-0.5 shrink-0" />}
               <span>
                 {r.description}
                 {r.met && (
@@ -174,7 +176,7 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
                     <span className="cursor-help text-muted"> · {r.attachments.length} anexo{r.attachments.length === 1 ? "" : "s"}</span>
                   </Tooltip>
                 )}
-                {!r.met && <span className="font-medium"> · não enviado</span>}
+                {!r.met && <span className="font-medium"> · {r.waived_document ? "não cobrado: chamado sem nenhuma imagem" : r.waived ? "não cobrado: chamado sem fotos" : "não enviado"}</span>}
               </span>
             </li>
           ))}
@@ -263,7 +265,7 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
       {/* 4. a conta do score */}
       <Fold id="score" data-tour="score-breakdown" className="rounded-xl border border-line bg-sheet p-5">
         <StepTitle n={++n} sub={p.score !== null
-          ? "Cada validação começa com 100 pontos e perde pontos a cada apontamento. O score é a média ponderada das três notas."
+          ? `Cada validação começa com 100 pontos e perde pontos a cada apontamento. O score é a média ponderada das ${withoutPhotos(p) ? "notas de Escopo e Orçamento, porque o chamado veio sem fotos" : "três notas"}.`
           : undefined}
           help={<InfoTip term="bands" />}>
           Como o score foi calculado
@@ -301,7 +303,7 @@ export function AssessmentTab({ p, rubric, ticket, openPhoto, goTo, openTicket }
                 <span className="text-[15px] font-semibold">{VALIDATION_LABEL[g.v]}</span>
                 <span className="text-sm text-muted">
                   {g.items.length} apontamento{g.items.length === 1 ? "" : "s"}
-                  {p.grades && <>, nota <b className="font-semibold text-ink tabular-nums">{p.grades[g.v]}</b> de 100, peso {rubric.weights[g.v]}%</>}
+                  {p.grades && <>, nota <b className="font-semibold text-ink tabular-nums">{p.grades[g.v]}</b> de 100, peso {pts(rubric.weights[g.v])}%</>}
                 </span>
               </h4>
               {cap && cap.f.validation === g.v && (() => {

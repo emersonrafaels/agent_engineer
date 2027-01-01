@@ -113,6 +113,18 @@ export function ChecklistEditor({ data, base, onChange, categories }: Props) {
         Categorias sem <b>checklist próprio</b> usam o <b>checklist geral</b> da etapa. Clique numa célula do mapa para ver e editar o que vale ali.
       </InfoBox>
 
+      <section className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-line bg-sheet px-5 py-4 text-sm">
+        <Switch on={!!data.photos_required} onChange={(v) => onChange({ ...data, photos_required: v })} label="Exigir fotos em todos os chamados" />
+        <div className="min-w-0 flex-1 basis-80">
+          <p className="font-semibold">Exigir fotos em todos os chamados</p>
+          <p className="text-[13px] text-muted">
+            {data.photos_required
+              ? "O chamado sem foto volta no checklist, antes da análise, quando a regra da categoria pede foto."
+              : "O chamado sem nenhuma foto é analisado sem as conferências de imagem, e a nota de Fotos fica fora do score. Sem nenhuma imagem, também não são cobrados os documentos listados em config/settings.toml (documents_waived_without_images). Com uma foto ou mais, o checklist abaixo vale inteiro."}
+          </p>
+        </div>
+      </section>
+
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,430px)_minmax(0,1fr)]">
         {/* mapa */}
         <section className="min-w-0 rounded-xl border border-line bg-sheet">

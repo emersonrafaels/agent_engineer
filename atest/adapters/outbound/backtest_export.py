@@ -141,6 +141,7 @@ def _summary(wb: Workbook, r: BacktestReport, comparison: BacktestComparison | N
     line("Taxa de parada", r.stops / r.done if r.done else None, PCT)
     line("Possíveis duplicidades (chamados)", r.duplicates_flagged, INT)
     line("Fotos reaproveitadas (chamados)", r.reused_photos, INT)
+    line("Sem fotos (validação de fotos não avaliada)", r.without_photos, INT)
 
     section("Score")
     line("Média", s.mean, DEC)

@@ -2,6 +2,13 @@
 # Vale a regra mais específica que casar; "*" casa com qualquer valor.
 # Cada requisito é atendido por pelo menos um anexo legível de uma das categorias aceitas.
 
+# Chamado SEM NENHUMA foto (ex.: as imagens não vieram do Salesforce):
+#   false = segue: as exigências de foto do checklist não são cobradas, a validação de fotos fica "não avaliada" e o score
+#           sai só de escopo e orçamento. Havendo ao menos uma foto, o checklist e todas as validações de foto valem.
+#   true  = volta no checklist por falta de foto.
+[default.checklists]
+photos_required = false
+
 [default.checklists.attachment_categories]
 quote_doc = "Orçamento do fornecedor (planilha Excel padrão)"
 completion_certificate_doc = "Termo de conclusão assinado pela agência"

@@ -13,6 +13,7 @@ from llm_gateway.contract import Part, ProviderError, TextPart
 
 from atest.application.analysis import AnalysisContext, AnalysisStage
 from atest.application.session import MAX_OUTPUT_TOKENS, LlmSession, LlmTimeout
+from atest.application.settings import asks_for_photo
 from atest.application.telemetry import event
 from atest.domain import (
     AttachmentCategory,
@@ -40,6 +41,12 @@ class ChecklistStage(AnalysisStage):
         """
         # 1. Identifica cada anexo (orçamento, foto do antes/depois, termo, relatório...) e se está legível.
         ctx.attachments = self.classify_attachments(ctx.session, ctx.ticket)
+        # Sem nenhuma foto: o chamado segue sem as validações de foto, e os pedidos ao modelo avisam isso.
+        if self.without_photos(ctx.ticket, ctx.attachments):
+            event("ticket_without_photos")
+            ctx.ticket = ctx.ticket.model_copy(
+                update={"data": ctx.ticket.data.model_copy(update={"without_photos": True})}
+            )
         # 2. Confere, por regra, se os anexos cobrem os itens obrigatórios do tipo de serviço.
         ctx.checklist = result = self.evaluate(ctx.ticket, ctx.attachments)
         # 3. Faltou evidência: encerra a análise aqui e devolve ao fornecedor (sem score).
@@ -233,6 +240,31 @@ class ChecklistStage(AnalysisStage):
         return resp.attachments
 
     # ------------------------------------------------------------------ regra do checklist
+    def without_photos(
+        self, ticket: LoadedTicket, attachments: list[ClassifiedAttachment]
+    ) -> bool:
+        """O chamado segue sem as validações de foto? Só se não tem nenhuma foto e [checklists] photos_required = false.
+
+        Foto de documento (termo, relatório) não conta como foto; foto ilegível ou não identificada conta.
+        """
+        if self.cfg.checklists.photos_required:
+            return False
+        documents = {a.name for a in attachments if a.category.value.endswith("_doc")}
+        return not any(a.is_image and a.name not in documents for a in ticket.attachments) and not any(
+            a.category.value.endswith("_photo") for a in attachments
+        )
+
+    def waived_documents(
+        self, ticket: LoadedTicket, attachments: list[ClassifiedAttachment]
+    ) -> frozenset[AttachmentCategory]:
+        """Documentos não cobrados deste chamado: os de [pipeline] documents_waived_without_images, se não há NENHUMA imagem.
+
+        Uma foto de documento (termo fotografado) já é imagem: mostra que os anexos vieram, e tudo volta a ser cobrado.
+        """
+        if not self.without_photos(ticket, attachments) or any(a.is_image for a in ticket.attachments):
+            return frozenset()
+        return frozenset(self.cfg.pipeline.documents_waived_without_images)
+
     def evaluate(
         self, ticket: LoadedTicket, attachments: list[ClassifiedAttachment]
     ) -> ChecklistResult:
@@ -244,12 +276,16 @@ class ChecklistStage(AnalysisStage):
 
         Returns:
             O resultado do checklist: itens atendidos e faltantes, contagem e `complete` (True só se há regra
-            para o chamado e nada falta).
+            para o chamado e nada falta). Num chamado sem nenhuma foto, a exigência de foto fica dispensada (`waived`)
+            e não entra na contagem; sem nenhuma imagem, também a dos documentos configurados (`waived_documents`).
         """
+        no_photos = self.without_photos(ticket, attachments)
+        documents = self.waived_documents(ticket, attachments)
         # Regra do checklist para este chamado (categoria × tipo de manutenção × etapa × esteira).
         requirements = self.references.requirements(ticket.data)
         evaluated = []
         for r in requirements:
+            waived_document = not asks_for_photo(r) and bool(documents & set(r.accepted[:1]))
             # Um item é atendido se ao menos um anexo legível tem uma das categorias aceitas por ele.
             matching = [
                 a.name for a in attachments if a.category in r.accepted and a.readable
@@ -260,16 +296,19 @@ class ChecklistStage(AnalysisStage):
                     description=r.description,
                     met=bool(matching),
                     attachments=matching,
+                    waived=not matching
+                    and (waived_document or (no_photos and asks_for_photo(r))),
+                    waived_document=not matching and waived_document,
                 )
             )
-        missing = [r.id for r in evaluated if not r.met]
+        missing = [r.id for r in evaluated if not r.met and not r.waived]
         return ChecklistResult(
             category=ticket.data.category,
             maintenance=ticket.data.maintenance_type,
             moment=ticket.data.moment,
             complete=bool(requirements) and not missing,
             uploaded=sum(r.met for r in evaluated),
-            total=len(evaluated),
+            total=sum(not r.waived for r in evaluated),
             requirements=evaluated,
             missing=missing,
         )
@@ -288,7 +327,7 @@ class ChecklistStage(AnalysisStage):
         shortfalls = [
             r.description[0].lower() + r.description[1:]
             for r in result.requirements
-            if not r.met
+            if not r.met and not r.waived
         ]
         name = ticket.data.supplier.name.rstrip(".")
         rows = [

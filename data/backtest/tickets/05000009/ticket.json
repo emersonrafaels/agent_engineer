@@ -1,0 +1,79 @@
+{
+  "ticket_id": "05000009",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "lighting",
+  "symptom": "poor_lighting",
+  "branch": {
+    "code": "5310",
+    "name": "Salvador Pituba",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Gama Instalações Elétricas Ltda.",
+    "cnpj": "34.567.890/0001-12"
+  },
+  "requested_scope": "Trocar as 10 lâmpadas tubulares queimadas do backoffice.",
+  "quoted_value": 470.0,
+  "dates": {
+    "opening": "2026-03-18",
+    "supplier_submission": "2026-03-20",
+    "manager_review": "2026-03-21",
+    "closing": "2026-03-29"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_GAM-V0009.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7570,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-20"
+    },
+    {
+      "file_name": "IMG_20260319_084220.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 102799,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-20"
+    },
+    {
+      "file_name": "IMG_20260319_092751.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 90172,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-20"
+    },
+    {
+      "file_name": "IMG_20260319_102242.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 216194,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-20"
+    },
+    {
+      "file_name": "IMG_20260319_114557.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 209032,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-20"
+    },
+    {
+      "file_name": "IMG_20260320_190500.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 195889,
+      "sent_by": "supplier",
+      "data_upload": "2026-03-20"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-5310-0318",
+  "actual_decision": "approve"
+}

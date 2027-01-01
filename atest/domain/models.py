@@ -83,9 +83,26 @@ STAGE_EXPECTATIONS = {
 }
 
 
-def stage_expectations(moment: str) -> str:
+# Chamado sem nenhuma foto (ex.: a origem não conseguiu mandar as imagens): as outras validações seguem normalmente.
+_WITHOUT_PHOTOS = (
+    " CHAMADO SEM FOTOS: as imagens não vieram do sistema de origem. Isso não é falha do fornecedor: não aponte a falta "
+    "de foto, não peça foto e não avalie pior o chamado por causa dela. Avalie com o texto, o orçamento, os documentos e "
+    "o histórico; o que só uma foto mostraria fica como não verificado. Se faltar termo de conclusão ou relatório, o "
+    "checklist já tratou disso: não aponte e não peça."
+)
+STAGE_EXPECTATIONS_WITHOUT_PHOTOS = {
+    "quote": (
+        "Momento da validação: APROVAÇÃO DO ORÇAMENTO. O serviço AINDA NÃO FOI FEITO. Não se cobra prova do serviço "
+        "concluído nem termo de conclusão." + _WITHOUT_PHOTOS
+    ),
+    "execution": "Momento da validação: RETORNO APÓS A EXECUÇÃO (atestação do serviço)." + _WITHOUT_PHOTOS,
+}
+
+
+def stage_expectations(moment: str, without_photos: bool = False) -> str:
     """Texto do que se espera de evidência na etapa do chamado (aprovação do orçamento ou atestação)."""
-    return STAGE_EXPECTATIONS.get(str(moment), STAGE_EXPECTATIONS["execution"])
+    texts = STAGE_EXPECTATIONS_WITHOUT_PHOTOS if without_photos else STAGE_EXPECTATIONS
+    return texts.get(str(moment), texts["execution"])
 
 
 # ============================================================================ cadastro (categorias, sintomas e locais)
@@ -93,7 +110,7 @@ class CatalogEntry(DomainModel):
     """Item do cadastro: código gravado no chamado, nome na tela e onde vale."""
 
     value: str = Field(min_length=1, max_length=60)
-    label: str = Field(min_length=1, max_length=80)
+    label: str = Field(min_length=1, max_length=200)
     enabled: bool = Field(
         True,
         description="desativado: some das listas de escolha, mas chamados antigos seguem com o nome",
@@ -106,6 +123,16 @@ class CatalogEntry(DomainModel):
         default_factory=list,
         description="sintoma: categorias em que vale (vazio = todas)",
     )
+    former_categories: list[str] = Field(
+        default_factory=list,
+        description='sintoma: categorias em que valia no cadastro anterior e hoje não vale ("*" = todas); só para chamados do passado',
+    )
+
+    def fits(self, category: str, former: bool = False) -> bool:
+        """O sintoma vale para a categoria? Com `former`, conta também o que valia no cadastro anterior."""
+        if not self.categories or category in self.categories:
+            return True
+        return former and bool({"*", category} & set(self.former_categories))
 
 
 CatalogKind = str  # "categories" | "symptoms" | "locations"
@@ -123,6 +150,10 @@ class Catalog(DomainModel):
 
     def codes(self, kind: CatalogKind, enabled_only: bool = False) -> list[str]:
         return [e.value for e in self.entries(kind) if e.enabled or not enabled_only]
+
+    def active(self, kind: CatalogKind, value: str) -> bool:
+        """O código está no cadastro de hoje? False = desativado ou de um cadastro anterior."""
+        return any(e.value == value and e.enabled for e in self.entries(kind))
 
     def label(self, kind: CatalogKind, value: str) -> str:
         """Nome do código; código desconhecido (ex.: apagado do cadastro) aparece como veio."""
@@ -477,6 +508,11 @@ class Ticket(DomainModel):
         None,
         description="decisão tomada de fato no sistema de origem (importação em lote): o backtest compara com ela",
     )
+    without_photos: bool = Field(
+        False,
+        exclude=True,
+        description="definido na análise (não é gravado): o chamado não tem foto e segue sem as validações de foto",
+    )
 
     @field_validator("requested_scope")
     @classmethod
@@ -490,7 +526,7 @@ class Ticket(DomainModel):
         return (
             f"Chamado {self.ticket_id} | Esteira {self.workstream.value} ({self.maintenance_type.value})\n"
             f"Categoria: {self.category.label} | Sintoma: {self.symptom.label}\n"
-            f"{stage_expectations(self.moment)}\n"
+            f"{stage_expectations(self.moment, self.without_photos)}\n"
             f"Agência: {self.branch.label}"
             f" | Local do chamado: {location_label(self.branch.environment) or 'não informado'}\n"
             + (
@@ -863,9 +899,13 @@ class Rubric(DomainModel):
     finding_types: dict[str, FindingType]
 
     def cause_of(self, category: str, symptom: str) -> str:
-        """Causa especial indicada pela categoria ou pelo sintoma do chamado ("" = nenhuma)."""
+        """Causa especial indicada pela categoria ou pelo sintoma do chamado ("" = nenhuma).
+
+        O código da régua vale também quando aparece inteiro dentro do código do cadastro: numa base nova,
+        "Vandalismo / Depredação" vira `vandalismo_depredacao` e continua sendo vandalismo.
+        """
         for cause, codes in self.special_causes.items():
-            if category in codes or symptom in codes:
+            if any(f"_{c}_" in f"_{value}_" for c in codes for value in (category, symptom)):
                 return cause
         return ""
 
@@ -935,6 +975,14 @@ class EvaluatedRequirement(DomainModel):
     description: str
     met: bool
     attachments: list[str]
+    waived: bool = Field(
+        False,
+        description="não cobrada: pede foto ou documento que o chamado não tem, e ele veio sem fotos ou sem nenhuma imagem",
+    )
+    waived_document: bool = Field(
+        False,
+        description="a exigência não cobrada é de documento (pipeline.documents_waived_without_images), não de foto",
+    )
 
 
 class ChecklistResult(DomainModel):
@@ -1115,11 +1163,11 @@ class RelatedTicketsCheck(DomainModel):
 
 
 class Grades(DomainModel):
-    """Nota de 0 a 100 de cada validação."""
+    """Nota de 0 a 100 de cada validação; `photos` None = não avaliada (chamado sem fotos)."""
 
     scope: int
     quote: int
-    photos: int
+    photos: int | None = None
 
 
 class LlmCall(DomainModel):

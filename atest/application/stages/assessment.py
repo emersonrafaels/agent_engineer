@@ -63,9 +63,14 @@ QUOTE_SUPPLIER_ACTIONS = {
 }
 
 
-def supplier_actions(moment: str | None) -> dict[str, str]:
+# Chamado sem fotos: nenhuma ação pede foto.
+WITHOUT_PHOTOS_ACTIONS = {"unverifiable_quantity": "informar quantos equipamentos o orçamento atende ({ref})"}
+
+
+def supplier_actions(moment: str | None, without_photos: bool = False) -> dict[str, str]:
     """Ações sugeridas ao fornecedor conforme a etapa do chamado (aprovação do orçamento ou atestação)."""
-    return QUOTE_SUPPLIER_ACTIONS if moment == Moment.QUOTE.value else SUPPLIER_ACTIONS
+    table = QUOTE_SUPPLIER_ACTIONS if moment == Moment.QUOTE.value else SUPPLIER_ACTIONS
+    return {**table, **WITHOUT_PHOTOS_ACTIONS} if without_photos else table
 
 
 class AssessmentWriter:
@@ -93,6 +98,7 @@ class AssessmentWriter:
         grades = ", ".join(
             f"{ValidationResult(k).label} {v}"
             for k, v in (result["grades"] or {}).items()
+            if v is not None
         )
         return (
             f"RECOMENDAÇÃO: {Recommendation(result['recommendation']).label}. {result['recommendation_reason']}\n"
@@ -150,7 +156,7 @@ class AssessmentWriter:
             Recommendation.DETAILED_REVIEW,
         )
         if needs_action and findings:
-            table = supplier_actions(result.get("moment"))
+            table = supplier_actions(result.get("moment"), result.get("without_photos", False))
             actions = [
                 table[f["kind"]].format(ref=f["reference"] or "item")
                 for f in findings

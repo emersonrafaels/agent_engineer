@@ -35,6 +35,9 @@ BAND_REASONS = {
     Recommendation.RETURN_TO_SUPPLIER: "Score abaixo de 70, com apontamentos",
 }
 
+# Acrescentado ao motivo quando o chamado segue (aprovar ou com ressalvas) sem a validação de fotos.
+WITHOUT_PHOTOS_NOTE = "; sem fotos: as evidências fotográficas não foram avaliadas"
+
 # Redutores de confiança que não são tipos de apontamento da régua (vêm das etapas), com o rótulo em português.
 EXTRA_REDUCERS = {
     "unreadable_quote": "orçamento não lido",
@@ -282,6 +285,7 @@ class ScoreCalculator:
         amount_at_issue_pct: float = 0.0,
         findings: list[Finding] | None = None,
         measures: Measures | None = None,
+        skipped: frozenset[ValidationResult] = frozenset(),
     ) -> tuple[list[str], ScoreResult]:
         """Gabarito: tipos esperados (com o de valor relevante, se couber) e o resultado da régua para eles.
 
@@ -293,6 +297,7 @@ class ScoreCalculator:
             amount_at_issue_pct: % do orçamento em questão esperado.
             findings: apontamentos esperados, um por coisa atingida; None cria um por tipo de `kinds`.
             measures: o que o chamado tem, para o desconto proporcional; None = desconto cheio.
+            skipped: validações não avaliadas (ver `compute`).
 
         Returns:
             (tipos esperados em ordem alfabética, inclusive o de materialidade se couber; resultado da régua).
@@ -306,7 +311,7 @@ class ScoreCalculator:
         )
         findings += self.materiality_findings(findings, amount_at_issue_pct)
         return sorted({f.kind for f in findings}), self.compute(
-            findings, amount_at_issue_pct=amount_at_issue_pct
+            findings, amount_at_issue_pct=amount_at_issue_pct, skipped=skipped
         )
 
     def reducer_label(self, kind: str) -> str:
@@ -354,6 +359,7 @@ class ScoreCalculator:
         findings: list[Finding],
         extra_reducers: list[str] | None = None,
         amount_at_issue_pct: float = 0.0,
+        skipped: frozenset[ValidationResult] = frozenset(),
     ) -> ScoreResult:
         """Notas, score, confiança e recomendação a partir dos apontamentos.
 
@@ -369,6 +375,7 @@ class ScoreCalculator:
             findings: apontamentos finais (proporcionais, filtrados pela fase, com materialidade).
             extra_reducers: redutores de confiança que não são apontamentos (ex.: "unreadable_quote").
             amount_at_issue_pct: % do orçamento em questão, usado nas regras de recomendação.
+            skipped: validações não avaliadas (fotos, num chamado sem fotos): ficam sem nota e o peso delas sai da conta.
 
         Returns:
             Notas, score, confiança, redutores, recomendação e o motivo da recomendação.
@@ -377,8 +384,8 @@ class ScoreCalculator:
         grades = self._grades(findings)
         # Score = média das notas ponderada pelos pesos da régua.
         score = round(
-            sum(grades[v] * self.rubric.weights[v] for v in ValidationResult)
-            / sum(self.rubric.weights.values())
+            sum(grades[v] * self.rubric.weights[v] for v in ValidationResult if v not in skipped)
+            / (sum(self.rubric.weights[v] for v in ValidationResult if v not in skipped) or 1)
         )
         # Confiança: quanto mais motivos de incerteza na entrada, menor (alta / média / baixa).
         reducers = sorted(
@@ -390,8 +397,10 @@ class ScoreCalculator:
         recommendation, reason = self._recommendation(
             findings, score, confidence, reducers, amount_at_issue_pct
         )
+        if ValidationResult.PHOTOS in skipped and recommendation.proceeds:
+            reason += WITHOUT_PHOTOS_NOTE
         return ScoreResult(
-            grades=Grades(**{v.value: n for v, n in grades.items()}),
+            grades=Grades(**{v.value: None if v in skipped else n for v, n in grades.items()}),
             score=score,
             confidence=confidence,
             confidence_reducers=reducers,

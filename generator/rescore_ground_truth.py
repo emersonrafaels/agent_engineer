@@ -7,6 +7,8 @@ régua da época em que foram gerados. Este script refaz só essa parte, a parti
   da LPU conta o que passa do preço LPU × BDI da região da agência, como no pipeline);
 - nos chamados com escopo vago, aceita como opcionais a quantidade não verificável e o item sem foto (com o escopo
   vago, o modelo não tem como conferir quantidades nem cobertura das fotos);
+- no chamado sem nenhuma foto, tira a foto do que falta no checklist ([checklists] photos_required = false) e deixa a
+  validação de fotos sem nota;
 - recalcula grades, score, recommendation e confidence.
 
     python generator/rescore_ground_truth.py            # grava
@@ -24,8 +26,9 @@ from types import SimpleNamespace
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from atest.application.settings import Checklists, asks_for_photo  # noqa: E402
 from atest.config import load_settings  # noqa: E402
-from atest.domain import AmountAtIssue, Branch, Extent, Finding, Rubric  # noqa: E402
+from atest.domain import AmountAtIssue, Branch, Extent, Finding, Rubric, ValidationResult  # noqa: E402
 from atest.photos import countable_items  # noqa: E402
 from atest.repository import References  # noqa: E402
 from atest.score import Measures, ScoreCalculator  # noqa: E402
@@ -70,6 +73,29 @@ def amount_at_issue(gt: dict, rubric: Rubric, bdi: float = 1.0) -> float:
 
 
 IMAGE = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp")
+
+
+def has_photo(gt: dict) -> bool:
+    """O chamado do gabarito tem alguma foto? PDF que não é documento conta: pode trazer fotos dentro."""
+    return any(
+        name.lower().endswith((*IMAGE, ".pdf")) and not a.get("category", "").endswith("_doc")
+        for name, a in gt.get("attachments", {}).items()
+    )
+
+
+def waive_photos(gt: dict, checklists: Checklists) -> dict:
+    """Gabarito do chamado sem fotos: a exigência de foto não conta como falta (como em ChecklistStage.evaluate)."""
+    if gt.get("checklist_ok", True) or checklists.photos_required or has_photo(gt):
+        return gt
+    rules = checklists.requirements(
+        gt["category"], gt["maintenance_type"], gt["moment"], gt.get("workstream", "*")
+    )
+    photo_ids = {r.id for r in rules if asks_for_photo(r)}
+    missing = [m for m in gt.get("missing", []) if m not in photo_ids]
+    out = {**gt, "missing": missing, "checklist_ok": not missing}
+    if not missing:
+        out["recommendation"] = None  # a régua decide em rescore()
+    return out
 
 
 def item_amount(item: dict, kind: str, rubric: Rubric, bdi: float = 1.0) -> float:
@@ -160,8 +186,15 @@ def expected_findings(
     return out, measures
 
 
-def rescore(gt: dict, scorer: ScoreCalculator, references: References | None = None) -> dict:
+def rescore(
+    gt: dict,
+    scorer: ScoreCalculator,
+    references: References | None = None,
+    checklists: Checklists | None = None,
+) -> dict:
     """Gabarito com notas, score, recomendação e confiança refeitos pela régua atual (e o BDI da agência)."""
+    if checklists is not None:
+        gt = waive_photos(gt, checklists)
     if gt.get("recommendation") == "checklist_returned" or not gt.get(
         "checklist_ok", True
     ):
@@ -176,7 +209,10 @@ def rescore(gt: dict, scorer: ScoreCalculator, references: References | None = N
     amount = amount_at_issue(gt, scorer.rubric, bdi)
     pct = 100 * amount / total if total else 0.0
     findings, measures = expected_findings(gt, gt.get("findings", []), scorer, total, bdi)
-    kinds, result = scorer.expected(gt.get("findings", []), pct, findings, measures)
+    # sem nenhuma foto, a validação de fotos não é avaliada e o peso dela sai da conta
+    no_photos = checklists is not None and not checklists.photos_required and not has_photo(gt)
+    skipped = frozenset({ValidationResult.PHOTOS}) if no_photos else frozenset()
+    kinds, result = scorer.expected(gt.get("findings", []), pct, findings, measures, skipped)
     out["findings"] = kinds
     if "vague_scope" in kinds:
         out["optional"] = sorted(
@@ -199,7 +235,7 @@ def main() -> None:
     changed = 0
     for path in sorted(cfg.ground_truth_dir.glob("*.json")):
         gt = json.loads(path.read_text(encoding="utf-8"))
-        new = rescore(gt, scorer, references)
+        new = rescore(gt, scorer, references, cfg.checklists)
         if new == gt:
             continue
         changed += 1

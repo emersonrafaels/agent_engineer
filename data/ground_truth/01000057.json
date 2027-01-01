@@ -66,14 +66,16 @@
       "description": "Orçamento"
     }
   },
-  "checklist_ok": false,
-  "missing": [
-    "service_photo"
-  ],
+  "checklist_ok": true,
+  "missing": [],
   "findings": [],
   "optional": [],
-  "grades": null,
-  "score": null,
-  "recommendation": "checklist_returned",
-  "confidence": null
+  "grades": {
+    "scope": 100,
+    "quote": 100,
+    "photos": null
+  },
+  "score": 100,
+  "recommendation": "approve",
+  "confidence": "high"
 }

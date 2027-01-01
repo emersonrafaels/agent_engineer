@@ -1118,7 +1118,7 @@ function TicketDetail({ x, runId, openCase, kindLabel }: { x: BacktestRow; runId
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
-        {x.grades && Object.entries(x.grades).map(([k, v]) => <span key={k}>{GRADE[k] ?? k}: <b className="text-ink">{v}</b></span>)}
+        {x.grades && Object.entries(x.grades).map(([k, v]) => <span key={k}>{GRADE[k] ?? k}: <b className="text-ink">{v ?? "não avaliada (sem fotos)"}</b></span>)}
         {x.confidence && <span>confiança: <b className="text-ink">{CONF[x.confidence] ?? x.confidence}</b>{x.confidence_reducers.length ? ` (${x.confidence_reducers.join("; ")})` : ""}</span>}
         <span>{x.n_photos} foto(s) · {x.related_compared} chamado(s) da agência comparado(s)</span>
         {x.checklist_complete === false && <span className="text-warn">checklist incompleto: {x.checklist_missing.join(", ")}</span>}

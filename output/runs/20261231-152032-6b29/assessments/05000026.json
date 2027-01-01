@@ -1,0 +1,166 @@
+{
+  "ticket_id": "05000026",
+  "workstream": "SISR",
+  "category": "alarm",
+  "symptom": "false_alarm",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "tesouraria"
+  },
+  "supplier": "Fornecedor Kappa Alarmes Ltda.",
+  "quoted_value": 530.0,
+  "requested_scope": "Sensor IVP da tesouraria com disparos falsos: substituir o sensor e testar a zona.",
+  "generated_at": "2026-12-31T15:20:47.195223",
+  "rubric_version": "2026-12-v15",
+  "prompts_version": "2026-12-v26",
+  "config_signature": "9d4ac8caabf0",
+  "phase": 2,
+  "mode": "simulated",
+  "batch_mode": "sync",
+  "models": {
+    "main": "anthropic:claude-sonnet-5-5",
+    "fast": "anthropic:claude-sonnet-5-5"
+  },
+  "run_id": "20261231-152032-6b29",
+  "record_id": 189,
+  "checklist": {
+    "category": "alarm",
+    "maintenance": "corrective",
+    "moment": "execution",
+    "complete": false,
+    "uploaded": 3,
+    "total": 4,
+    "requirements": [
+      {
+        "id": "quote",
+        "description": "Orçamento na planilha Excel padrão",
+        "met": true,
+        "attachments": [
+          "Orcamento_KAP-V0026.xlsx"
+        ]
+      },
+      {
+        "id": "equipment_photo",
+        "description": "Foto do dispositivo instalado",
+        "met": false,
+        "attachments": []
+      },
+      {
+        "id": "panel_photo",
+        "description": "Foto da central ou do teclado com o teste",
+        "met": true,
+        "attachments": [
+          "IMG_20260822_081923.jpg"
+        ]
+      },
+      {
+        "id": "certificate",
+        "description": "Termo de conclusão assinado pela agência",
+        "met": true,
+        "attachments": [
+          "IMG_20260823_190200.jpg"
+        ]
+      }
+    ],
+    "missing": [
+      "equipment_photo"
+    ]
+  },
+  "attachments": [
+    {
+      "index": 1,
+      "name": "Orcamento_KAP-V0026.xlsx",
+      "category": "quote_doc",
+      "moment": "undetermined",
+      "readable": true,
+      "short_description": "Orçamento KAP-V0026: 3 itens, R$ 530.00"
+    },
+    {
+      "index": 2,
+      "name": "IMG_20260822_081923.jpg",
+      "category": "alarm_panel_photo",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Teclado indicando zona OK"
+    },
+    {
+      "index": 3,
+      "name": "IMG_20260823_190200.jpg",
+      "category": "completion_certificate_doc",
+      "moment": "after",
+      "readable": true,
+      "short_description": "Termo de conclusão assinado"
+    }
+  ],
+  "recommendation": "checklist_returned",
+  "recommendation_reason": "Checklist mínimo incompleto: 3 de 4 itens obrigatórios",
+  "score": null,
+  "grades": null,
+  "confidence": null,
+  "confidence_reducers": [],
+  "findings": [],
+  "amount_at_issue": 0.0,
+  "amount_at_issue_pct": 0.0,
+  "scope": null,
+  "items": [],
+  "quote_notes": [],
+  "service_coverage": [],
+  "photos": [],
+  "photo_summary": null,
+  "documents": [],
+  "related": null,
+  "coherence": null,
+  "contract": null,
+  "bdi": null,
+  "summary": "Devolvido: checklist mínimo incompleto (3 de 4). Sem score: o chamado não segue para a pessoa analista.",
+  "supplier_message": "Olá, Fornecedor Kappa Alarmes Ltda. O chamado 05000026 foi devolvido porque faltam evidências obrigatórias para análise:\n- foto do dispositivo instalado.\nReenvie os itens pelo próprio chamado.",
+  "llm_calls": [
+    {
+      "task": "identify_attachments",
+      "provider": "simulated",
+      "model": "simulado (anthropic:claude-sonnet-5-5)",
+      "resolved_model": "",
+      "prompt_version": "",
+      "prompt_hash": "",
+      "schema_hash": "",
+      "start": "2026-12-31T15:20:47.191767",
+      "duration_s": 0.0,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "cost_usd": 0.0,
+      "from_cache": false,
+      "simulated": true,
+      "via_batch": false,
+      "batch_id": null,
+      "response": {
+        "attachments": [
+          {
+            "index": 2,
+            "category": "alarm_panel_photo",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Teclado indicando zona OK"
+          },
+          {
+            "index": 3,
+            "category": "completion_certificate_doc",
+            "moment": "after",
+            "readable": true,
+            "short_description": "Termo de conclusão assinado"
+          }
+        ]
+      }
+    }
+  ],
+  "duration_s": 0.09,
+  "stage_durations_s": {
+    "checklist": 0.082
+  },
+  "cost_usd": 0.0,
+  "cost_brl": 0.0
+}

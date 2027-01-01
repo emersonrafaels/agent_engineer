@@ -184,7 +184,7 @@ function NewEntry({ kind, one, data, onAdd }: { kind: CatalogKind; one: string; 
       <div className="flex flex-wrap items-end gap-3 text-sm">
         <label className="min-w-52 flex-1">
           <span className="mb-1 block text-[12px] font-medium text-muted">Nome</span>
-          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder={kind === "categories" ? "Ex.: Vidraçaria" : kind === "symptoms" ? "Ex.: Vidro trincado" : "Ex.: Sala de reunião"}
+          <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={200} placeholder={kind === "categories" ? "Ex.: Vidraçaria" : kind === "symptoms" ? "Ex.: Vidro trincado" : "Ex.: Sala de reunião"}
             className="w-full rounded-md border border-line px-2 py-1.5 outline-none focus:border-blueprint" />
         </label>
         <label className="w-48">

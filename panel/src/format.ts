@@ -1,4 +1,4 @@
-import type { Stage, Recommendation, Finding, RubricInfo, ValidationKind, EvaluatedItem, LpuItem } from "./api";
+import type { Assessment, Stage, Recommendation, Finding, RubricInfo, ValidationKind, EvaluatedItem, LpuItem } from "./api";
 
 export const brl = (v: number | null | undefined) =>
   (v ?? 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -235,6 +235,21 @@ export function absorbers(findings: Finding[], rubric: RubricInfo): Map<string, 
     }
   }
   return out;
+}
+
+/** O chamado foi analisado sem nenhuma foto: as validações de foto não foram feitas e a nota de Fotos não existe. */
+export const withoutPhotos = (p: Pick<Assessment, "grades">) => p.grades?.photos === null;
+
+/**
+ * A régua como ela valeu para este parecer: sem fotos, o peso de Fotos sai da conta e os outros são refeitos para somar
+ * 100 (espelha ScoreCalculator.compute). Aplicar duas vezes dá o mesmo resultado.
+ */
+export function rubricFor(p: Pick<Assessment, "grades">, rubric: RubricInfo): RubricInfo {
+  if (!withoutPhotos(p)) return rubric;
+  const { scope, quote } = rubric.weights;
+  const total = scope + quote;
+  if (!total) return rubric;
+  return { ...rubric, weights: { scope: (100 * scope) / total, quote: (100 * quote) / total, photos: 0 } };
 }
 
 /** Reproduz a régua (atest/score.py): cada tipo desconta uma vez por validação, nota mínima 0, score = média ponderada. */

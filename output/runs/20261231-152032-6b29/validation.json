@@ -1,0 +1,732 @@
+{
+  "n": 36,
+  "no_ground_truth": 0,
+  "classes": [
+    "approve",
+    "approve_with_caveats",
+    "detailed_review",
+    "return_to_supplier",
+    "return_locked",
+    "checklist_returned"
+  ],
+  "matrix": [
+    [
+      14,
+      2,
+      1,
+      4,
+      0,
+      1
+    ],
+    [
+      0,
+      3,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      3,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      4,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      2,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  ],
+  "accuracy": {
+    "value": 0.75,
+    "ci_low": 0.6111111111111112,
+    "ci_high": 0.8888888888888888
+  },
+  "balanced_accuracy": 0.9060606060606061,
+  "kappa": 0.6447368421052632,
+  "problem_catch": {
+    "tp": 10,
+    "fp": 6,
+    "fn": 1,
+    "tn": 19,
+    "precision": 0.625,
+    "recall": 0.9090909090909091,
+    "f1": 0.7407407407407406,
+    "specificity": 0.76
+  },
+  "problem_catch_f1_ci": {
+    "value": 0.7407407407407406,
+    "ci_low": 0.5217391304347827,
+    "ci_high": 0.9032258064516129
+  },
+  "checklist_accuracy": 0.9722222222222222,
+  "findings": [
+    {
+      "kind": "relevant_amount_at_issue",
+      "support": 7,
+      "tp": 6,
+      "fp": 8,
+      "fn": 1,
+      "precision": 0.42857142857142855,
+      "recall": 0.8571428571428571,
+      "f1": 0.5714285714285714
+    },
+    {
+      "kind": "price_above_reference",
+      "support": 4,
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "out_of_scope_item",
+      "support": 3,
+      "tp": 2,
+      "fp": 3,
+      "fn": 1,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "f1": 0.5
+    },
+    {
+      "kind": "possible_duplicate_ticket",
+      "support": 3,
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "quantity_above_expected",
+      "support": 2,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "photo_mismatch",
+      "support": 2,
+      "tp": 2,
+      "fp": 6,
+      "fn": 0,
+      "precision": 0.25,
+      "recall": 1.0,
+      "f1": 0.4
+    },
+    {
+      "kind": "reused_photo",
+      "support": 2,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "missing_before_photo",
+      "support": 1,
+      "tp": 0,
+      "fp": 5,
+      "fn": 1,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0
+    },
+    {
+      "kind": "vague_scope",
+      "support": 1,
+      "tp": 1,
+      "fp": 6,
+      "fn": 0,
+      "precision": 0.14285714285714285,
+      "recall": 1.0,
+      "f1": 0.25
+    },
+    {
+      "kind": "missing_after_photo",
+      "support": 1,
+      "tp": 1,
+      "fp": 7,
+      "fn": 0,
+      "precision": 0.125,
+      "recall": 1.0,
+      "f1": 0.2222222222222222
+    },
+    {
+      "kind": "unjustified_replacement",
+      "support": 1,
+      "tp": 1,
+      "fp": 5,
+      "fn": 0,
+      "precision": 0.16666666666666666,
+      "recall": 1.0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "kind": "photo_dated_before",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "duplicate_item",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "spreadsheet_mismatch",
+      "support": 1,
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    {
+      "kind": "unreadable_photo",
+      "support": 0,
+      "tp": 0,
+      "fp": 3,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null
+    },
+    {
+      "kind": "unverifiable_quantity",
+      "support": 0,
+      "tp": 0,
+      "fp": 8,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null
+    },
+    {
+      "kind": "inconsistent_scope",
+      "support": 0,
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.0,
+      "recall": null,
+      "f1": null
+    }
+  ],
+  "findings_micro": {
+    "tp": 27,
+    "fp": 52,
+    "fn": 3,
+    "tn": 0,
+    "precision": 0.34177215189873417,
+    "recall": 0.9,
+    "f1": 0.4954128440366972,
+    "specificity": 0.0
+  },
+  "finding_macro_f1": 0.6592403628117914,
+  "score_pairs": [
+    {
+      "ticket_id": "05000001",
+      "expected": 100,
+      "obtained": 87
+    },
+    {
+      "ticket_id": "05000002",
+      "expected": 100,
+      "obtained": 86
+    },
+    {
+      "ticket_id": "05000003",
+      "expected": 100,
+      "obtained": 99
+    },
+    {
+      "ticket_id": "05000004",
+      "expected": 100,
+      "obtained": 79
+    },
+    {
+      "ticket_id": "05000005",
+      "expected": 94,
+      "obtained": 94
+    },
+    {
+      "ticket_id": "05000006",
+      "expected": 100,
+      "obtained": 90
+    },
+    {
+      "ticket_id": "05000007",
+      "expected": 100,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000008",
+      "expected": 86,
+      "obtained": 63
+    },
+    {
+      "ticket_id": "05000010",
+      "expected": 93,
+      "obtained": 60
+    },
+    {
+      "ticket_id": "05000011",
+      "expected": 100,
+      "obtained": 78
+    },
+    {
+      "ticket_id": "05000012",
+      "expected": 96,
+      "obtained": 96
+    },
+    {
+      "ticket_id": "05000013",
+      "expected": 100,
+      "obtained": 86
+    },
+    {
+      "ticket_id": "05000014",
+      "expected": 100,
+      "obtained": 100
+    },
+    {
+      "ticket_id": "05000015",
+      "expected": 90,
+      "obtained": 84
+    },
+    {
+      "ticket_id": "05000016",
+      "expected": 91,
+      "obtained": 70
+    },
+    {
+      "ticket_id": "05000017",
+      "expected": 67,
+      "obtained": 47
+    },
+    {
+      "ticket_id": "05000018",
+      "expected": 100,
+      "obtained": 88
+    },
+    {
+      "ticket_id": "05000019",
+      "expected": 94,
+      "obtained": 90
+    },
+    {
+      "ticket_id": "05000020",
+      "expected": 91,
+      "obtained": 77
+    },
+    {
+      "ticket_id": "05000021",
+      "expected": 86,
+      "obtained": 46
+    },
+    {
+      "ticket_id": "05000022",
+      "expected": 100,
+      "obtained": 94
+    },
+    {
+      "ticket_id": "05000023",
+      "expected": 100,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000024",
+      "expected": 93,
+      "obtained": 71
+    },
+    {
+      "ticket_id": "05000025",
+      "expected": 100,
+      "obtained": 90
+    },
+    {
+      "ticket_id": "05000027",
+      "expected": 100,
+      "obtained": 86
+    },
+    {
+      "ticket_id": "05000028",
+      "expected": 93,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000029",
+      "expected": 92,
+      "obtained": 92
+    },
+    {
+      "ticket_id": "05000030",
+      "expected": 76,
+      "obtained": 68
+    },
+    {
+      "ticket_id": "05000031",
+      "expected": 76,
+      "obtained": 39
+    },
+    {
+      "ticket_id": "05000032",
+      "expected": 84,
+      "obtained": 52
+    },
+    {
+      "ticket_id": "05000033",
+      "expected": 100,
+      "obtained": 93
+    },
+    {
+      "ticket_id": "05000034",
+      "expected": 93,
+      "obtained": 83
+    },
+    {
+      "ticket_id": "05000035",
+      "expected": 94,
+      "obtained": 94
+    },
+    {
+      "ticket_id": "05000036",
+      "expected": 60,
+      "obtained": 74
+    }
+  ],
+  "score_mae": 13.0,
+  "score_rmse": 16.937601747035394,
+  "score_bias": -12.176470588235293,
+  "score_pearson": 0.6822606509213442,
+  "expected_amount_at_issue": 5672.53,
+  "obtained_amount_at_issue": 11968.78,
+  "amount_at_issue_mae": 244.82638888888889,
+  "by_category": [
+    {
+      "name": "plumbing",
+      "n": 2,
+      "hits": 1,
+      "accuracy": 0.5
+    },
+    {
+      "name": "lighting",
+      "n": 4,
+      "hits": 2,
+      "accuracy": 0.5
+    },
+    {
+      "name": "waterproofing",
+      "n": 4,
+      "hits": 2,
+      "accuracy": 0.5
+    },
+    {
+      "name": "painting",
+      "n": 4,
+      "hits": 3,
+      "accuracy": 0.75
+    },
+    {
+      "name": "cctv",
+      "n": 4,
+      "hits": 3,
+      "accuracy": 0.75
+    },
+    {
+      "name": "alarm",
+      "n": 4,
+      "hits": 3,
+      "accuracy": 0.75
+    },
+    {
+      "name": "electrical",
+      "n": 5,
+      "hits": 4,
+      "accuracy": 0.8
+    },
+    {
+      "name": "air_conditioning",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "metalwork",
+      "n": 2,
+      "hits": 2,
+      "accuracy": 1.0
+    },
+    {
+      "name": "cctv_and_alarm",
+      "n": 3,
+      "hits": 3,
+      "accuracy": 1.0
+    }
+  ],
+  "by_service_template": [
+    {
+      "name": "sink",
+      "n": 2,
+      "hits": 1,
+      "accuracy": 0.5
+    },
+    {
+      "name": "lamps",
+      "n": 4,
+      "hits": 2,
+      "accuracy": 0.5
+    },
+    {
+      "name": "infiltration",
+      "n": 4,
+      "hits": 2,
+      "accuracy": 0.5
+    },
+    {
+      "name": "painting",
+      "n": 4,
+      "hits": 3,
+      "accuracy": 0.75
+    },
+    {
+      "name": "camera",
+      "n": 4,
+      "hits": 3,
+      "accuracy": 0.75
+    },
+    {
+      "name": "sensor",
+      "n": 4,
+      "hits": 3,
+      "accuracy": 0.75
+    },
+    {
+      "name": "outlets",
+      "n": 5,
+      "hits": 4,
+      "accuracy": 0.8
+    },
+    {
+      "name": "hvac",
+      "n": 4,
+      "hits": 4,
+      "accuracy": 1.0
+    },
+    {
+      "name": "door",
+      "n": 2,
+      "hits": 2,
+      "accuracy": 1.0
+    },
+    {
+      "name": "preventive",
+      "n": 3,
+      "hits": 3,
+      "accuracy": 1.0
+    }
+  ],
+  "operations": {
+    "latency_p50_s": 0.45,
+    "latency_p95_s": 0.965,
+    "avg_cost_brl": 0.0,
+    "p95_cost_brl": 0.0,
+    "total_cost_brl": 0.0,
+    "avg_input_tokens": 0.0,
+    "avg_output_tokens": 0.0
+  },
+  "mismatches": [
+    {
+      "ticket_id": "05000004",
+      "category": "Hidráulica",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 100,
+      "obtained_score": 79,
+      "missed": [],
+      "extra": [
+        "missing_before_photo",
+        "out_of_scope_item",
+        "vague_scope"
+      ]
+    },
+    {
+      "ticket_id": "05000006",
+      "category": "Alarme",
+      "expected": "approve",
+      "obtained": "detailed_review",
+      "expected_score": 100,
+      "obtained_score": 90,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unreadable_photo",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000007",
+      "category": "Impermeabilização",
+      "expected": "approve",
+      "obtained": "approve_with_caveats",
+      "expected_score": 100,
+      "obtained_score": 93,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000009",
+      "category": "Iluminação",
+      "expected": "approve",
+      "obtained": "checklist_returned",
+      "expected_score": 100,
+      "obtained_score": null,
+      "missed": [],
+      "extra": []
+    },
+    {
+      "ticket_id": "05000011",
+      "category": "Elétrica",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 100,
+      "obtained_score": 78,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unjustified_replacement"
+      ]
+    },
+    {
+      "ticket_id": "05000020",
+      "category": "Impermeabilização",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 91,
+      "obtained_score": 77,
+      "missed": [],
+      "extra": [
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000021",
+      "category": "Cftv",
+      "expected": "approve",
+      "obtained": "return_to_supplier",
+      "expected_score": 86,
+      "obtained_score": 46,
+      "missed": [],
+      "extra": [
+        "out_of_scope_item",
+        "relevant_amount_at_issue",
+        "unverifiable_quantity"
+      ]
+    },
+    {
+      "ticket_id": "05000034",
+      "category": "Pintura",
+      "expected": "approve",
+      "obtained": "approve_with_caveats",
+      "expected_score": 93,
+      "obtained_score": 83,
+      "missed": [],
+      "extra": [
+        "photo_mismatch"
+      ]
+    },
+    {
+      "ticket_id": "05000036",
+      "category": "Iluminação",
+      "expected": "return_to_supplier",
+      "obtained": "approve_with_caveats",
+      "expected_score": 60,
+      "obtained_score": 74,
+      "missed": [
+        "out_of_scope_item",
+        "relevant_amount_at_issue"
+      ],
+      "extra": [
+        "missing_after_photo",
+        "unjustified_replacement"
+      ]
+    }
+  ],
+  "gate": [
+    {
+      "metric": "Acurácia da recomendação",
+      "value": 0.75,
+      "limit": 0.85,
+      "direction": ">=",
+      "passed": false
+    },
+    {
+      "metric": "Kappa de Cohen",
+      "value": 0.6447368421052632,
+      "limit": 0.75,
+      "direction": ">=",
+      "passed": false
+    },
+    {
+      "metric": "F1 dos apontamentos (micro)",
+      "value": 0.4954128440366972,
+      "limit": 0.8,
+      "direction": ">=",
+      "passed": false
+    },
+    {
+      "metric": "Erro médio do score",
+      "value": 13.0,
+      "limit": 8.0,
+      "direction": "<=",
+      "passed": false
+    }
+  ],
+  "gate_passed": false
+}

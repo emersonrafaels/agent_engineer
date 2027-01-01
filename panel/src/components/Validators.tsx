@@ -1,6 +1,6 @@
 import { Check, ChevronRight, Minus, X } from "lucide-react";
 import type { Assessment } from "../api";
-import { MATERIALITY, SEVERITY, findingHeadline, isMateriality, materialityText } from "../format";
+import { MATERIALITY, SEVERITY, findingHeadline, isMateriality, materialityText, withoutPhotos } from "../format";
 import { Tooltip } from "./ui/Tooltip";
 import { StepTitle } from "./ui/StepTitle";
 import { Fold, FoldBody, FoldTitle } from "./ui/Fold";
@@ -46,7 +46,7 @@ interface Spec {
 
 const reducer = (p: Assessment, r: string) => p.confidence_reducers.includes(r);
 const noQuote = (p: Assessment) => (reducer(p, "unreadable_quote") ? "orçamento não lido" : null);
-const noPhotos = (p: Assessment) => (reducer(p, "photos_not_analyzed") ? "fotos não analisadas pelo modelo" : null);
+const noPhotos = (p: Assessment) => (withoutPhotos(p) ? "chamado sem fotos" : reducer(p, "photos_not_analyzed") ? "fotos não analisadas pelo modelo" : null);
 const noCoherence = (p: Assessment) =>
   reducer(p, "coherence_not_checked") ? "não conferido pelo modelo" : p.coherence === undefined || p.coherence === null ? "parecer anterior a esta conferência" : null;
 
@@ -106,7 +106,7 @@ const SPECS: Spec[] = [
   {
     id: "integrity", area: "evidencias", label: "Integridade das fotos", question: "As fotos são deste chamado (não reaproveitadas, sem data anterior)?",
     kinds: ["reused_photo", "photo_dated_before"],
-    skip: (p) => (p.phase < 2 ? "Fase 2 da régua desligada" : null),
+    skip: (p) => (withoutPhotos(p) ? "chamado sem fotos" : p.phase < 2 ? "Fase 2 da régua desligada" : null),
   },
   {
     id: "documents", area: "evidencias", label: "Documentos", question: "Os documentos são legíveis, do chamado e com data no período?",
@@ -120,7 +120,7 @@ const SEV_ORDER = { critical: 0, high: 1, medium: 2, low: 3 } as const;
 /** Os validadores do parecer, na ordem do fluxo, com o status de cada um. */
 export function validators(p: Assessment, unfounded: Set<string> = new Set()): ValidatorRow[] {
   const halted = p.score === null;
-  const missing = p.checklist.requirements.filter((r) => !r.met);
+  const missing = p.checklist.requirements.filter((r) => !r.met && !r.waived);
   const rows: ValidatorRow[] = [
     {
       id: "checklist", area: "entrada", label: "Checklist mínimo", question: "Os documentos obrigatórios foram enviados?",

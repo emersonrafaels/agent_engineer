@@ -1,7 +1,7 @@
 import { ArrowRight, Box, Camera, CheckCircle2, ClipboardCheck, FileSearch, ListChecks, MapPin, Ruler, Wrench, XCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Assessment, CoherenceReview, RubricInfo, TicketDetail } from "../api";
-import { LOCAL_LABEL, MAINTENANCE_LABEL, SEVERITY, STAGE_LABEL, envLabel, explainFindings, num, pts } from "../format";
+import { LOCAL_LABEL, MAINTENANCE_LABEL, SEVERITY, STAGE_LABEL, envLabel, explainFindings, num, pts, rubricFor, withoutPhotos } from "../format";
 import { InfoBox } from "./ui/InfoBox";
 import { InfoTip, Tooltip } from "./ui/Tooltip";
 
@@ -28,7 +28,7 @@ const real = (s: string | undefined | null) => (s && !placeholder(s) ? s : "");
 const realList = (l: string[] | undefined) => (l ?? []).filter((x) => x && !placeholder(x));
 
 /** Aba Escopo: o texto como foi escrito, o que a IA extraiu dele, as verificações e como a leitura alimenta as outras etapas. */
-export function ScopeTab({ p, ticket, rubric, goTo }: { p: Assessment; ticket: TicketDetail | null; rubric: RubricInfo; goTo: (t: Tab) => void }) {
+export function ScopeTab({ p, ticket, rubric: current, goTo }: { p: Assessment; ticket: TicketDetail | null; rubric: RubricInfo; goTo: (t: Tab) => void }) {
   const s = p.scope as ScopeReading | null;
   if (!s) {
     return (
@@ -37,11 +37,13 @@ export function ScopeTab({ p, ticket, rubric, goTo }: { p: Assessment; ticket: T
       </InfoBox>
     );
   }
+  const rubric = rubricFor(p, current);
+  const noPhotos = withoutPhotos(p);
   const simulated = p.mode === "simulated" || placeholder(s.local);
   const impacts = explainFindings(p.findings, rubric);
   const scopeFindings = p.findings.map((f, i) => ({ f, imp: impacts[i] })).filter((x) => x.f.validation === "scope");
   const grade = p.grades?.scope ?? null;
-  const weight = rubric.weights.scope;
+  const weight = Math.round(rubric.weights.scope);
   const services = realList(s.requested_services);
   const criteria = realList(s.acceptance_criteria);
   const evidence = realList(s.expected_evidence);
@@ -65,7 +67,7 @@ export function ScopeTab({ p, ticket, rubric, goTo }: { p: Assessment; ticket: T
           <Check ok={s.consistent_with_category_symptom} yes="Coerente com categoria e sintoma" no="Incoerente com categoria e sintoma" tip="O texto combina com a categoria e o sintoma informados no chamado?" />
           <Tooltip content={s.before_evidence_applicable ? "O serviço muda o estado físico do local (reparo, troca, pintura, limpeza): a foto do antes é esperada." : "Serviço de teste ou inspeção: a foto do antes não se aplica."}>
             <span className={`flex cursor-help items-center gap-1.5 rounded-full px-3 py-1 text-sm font-medium ${s.before_evidence_applicable ? "bg-blueprint-soft text-blueprint" : "bg-paper text-muted"}`}>
-              <Camera size={15} /> Foto do antes {s.before_evidence_applicable ? "exigida" : "não se aplica"}
+              <Camera size={15} /> Foto do antes {!s.before_evidence_applicable ? "não se aplica" : noPhotos ? "não avaliada (chamado sem fotos)" : "exigida"}
             </span>
           </Tooltip>
         </div>
@@ -164,7 +166,9 @@ export function ScopeTab({ p, ticket, rubric, goTo }: { p: Assessment; ticket: T
             <div className="mb-1 flex items-center gap-2 font-semibold"><Camera size={17} className="text-blueprint" /> Foto do antes</div>
             <p className="text-[13px] text-muted">Define se a falta da foto do antes vira apontamento.</p>
             <p className="mt-3 text-sm">
-              {s.before_evidence_applicable
+              {s.before_evidence_applicable && noPhotos
+                ? <>Aplicável ao serviço, mas <b>não avaliada</b>: o chamado veio sem fotos.</>
+                : s.before_evidence_applicable
                 ? <>Aplicável: se nenhuma foto mostrar o estado anterior, entra o apontamento <b>“Sem foto do antes”</b> (Fase 2).</>
                 : <>Não aplicável: é um serviço de teste ou inspeção, então a foto do antes <b>não é cobrada</b>.</>}
             </p>
@@ -239,11 +243,11 @@ function CoherenceSection({ c, p, ticket, findings, rubric, onSee }: {
         <Verification ok={categoryOk} title="Categoria e sintoma" question={`“${opened}” correspondem ao problema e à causa?`}
           okText={real(c.classification_note) || "Sim: a categoria e o sintoma correspondem ao problema."}
           badText={categoryFinding?.f.evidence || real(c.classification_note) || "A categoria ou o sintoma não correspondem ao problema."}
-          finding={categoryFinding} weight={rubric.weights.scope} onSee={onSee} />
+          finding={categoryFinding} weight={Math.round(rubric.weights.scope)} onSee={onSee} />
         <Verification ok={solutionOk} title="Solução" question={real(c.solution) ? `“${c.solution}” resolve o problema relatado?` : "A solução resolve o problema relatado?"}
           okText={c.solution_coherent === "undetermined" ? "Sem descrição da solução nem evidência do que foi feito: não conferido." : real(c.solution_note) || SOLUTION_LABEL.yes}
           badText={`${SOLUTION_LABEL[c.solution_coherent]}: ${real(c.solution_note) || "a solução não trata a causa do problema."}`}
-          finding={solutionFinding} weight={rubric.weights.quote} grade="Orçamento" onSee={onSee} />
+          finding={solutionFinding} weight={Math.round(rubric.weights.quote)} grade="Orçamento" onSee={onSee} />
       </ul>
     </section>
   );

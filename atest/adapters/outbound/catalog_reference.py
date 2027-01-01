@@ -7,6 +7,9 @@ visível no Atest.AI: as categorias de cada esteira, os sintomas de cada categor
 config/catalog.toml passa a ser só o dicionário de códigos: o código gravado no chamado é o do item de mesmo nome
 no TOML (assim chamados, régua e checklists seguem valendo); um nome novo ganha um código gerado a partir dele.
 Os itens do TOML que não estão na base ficam desativados (chamados antigos continuam mostrando o nome).
+
+Troca de base: a base que sai vai para a pasta `anteriores/`, ao lado da nova. Os códigos dela são mantidos e o que não
+existe mais fica desativado, para os chamados do passado continuarem abrindo, sendo analisados e importados.
 """
 
 from __future__ import annotations
@@ -16,11 +19,14 @@ import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
 
-from atest.adapters.outbound.reference_sheet import read_sheet, write_sheet
+from atest.adapters.outbound.reference_sheet import read_sheet, sheets, write_sheet
 from atest.domain import Catalog, CatalogEntry
 
 COLUMNS = ("esteira", "categoria", "sintoma", "local")
 WORKSTREAMS = ("SETA", "SISR")
+WORKSTREAM_NAMES = {"infraestrutura": "SETA", "seguranca": "SISR"}  # como as esteiras aparecem no Salesforce
+PREVIOUS = "anteriores"  # pasta com as bases que já valeram
+MAX_LABEL = 200
 
 
 class CatalogReferenceError(ValueError):
@@ -41,25 +47,28 @@ def read_rows(path: Path) -> list[dict[str, str]]:
     """Linhas da base, com os nomes sem espaços nas pontas.
 
     Raises:
-        CatalogReferenceError: cabeçalho diferente de esteira, categoria, sintoma, local; esteira desconhecida ou
-            coluna vazia.
+        CatalogReferenceError: falta uma das colunas esteira, categoria, sintoma, local (a ordem não importa e as outras
+            são ignoradas); esteira desconhecida, coluna vazia ou nome longo demais.
     """
     header, raw_rows = read_sheet(path)
-    if tuple(_key(h) for h in header) != COLUMNS:
+    have = [_key(h) for h in header]
+    if any(have.count(c) != 1 for c in COLUMNS):
         raise CatalogReferenceError(
-            f"{path.name}: cabeçalho deve ser {', '.join(COLUMNS)} (veio {', '.join(header)})"
+            f"{path.name}: o cabeçalho precisa ter as colunas {', '.join(COLUMNS)}, uma vez cada (veio {', '.join(header)})"
         )
     rows = []
     for raw in raw_rows:
         n = raw.pop("_row")
         row = {_key(k): v for k, v in raw.items()}
-        row["esteira"] = row["esteira"].upper()
+        row["esteira"] = WORKSTREAM_NAMES.get(_key(row["esteira"]), row["esteira"].upper())
         if row["esteira"] not in WORKSTREAMS:
             raise CatalogReferenceError(
                 f"{path.name}, linha {n}: esteira '{row['esteira']}' (use {' ou '.join(WORKSTREAMS)})"
             )
         if empty := [c for c in COLUMNS if not row.get(c)]:
             raise CatalogReferenceError(f"{path.name}, linha {n}: {', '.join(empty)} vazio")
+        if long := [c for c in COLUMNS if len(row[c]) > MAX_LABEL]:
+            raise CatalogReferenceError(f"{path.name}, linha {n}: {', '.join(long)} com mais de {MAX_LABEL} caracteres")
         rows.append(row)
     if not rows:
         raise CatalogReferenceError(f"{path.name}: sem linhas")
@@ -127,6 +136,15 @@ def build_catalog(rows: list[dict[str, str]], codes_from: Catalog) -> Catalog:
         legacy = [x for x in getattr(old["symptoms"].get(value), "categories", []) if x not in all_categories]
         return cats + legacy
 
+    def former_cats(value: str) -> list[str]:
+        """Categorias em que o sintoma valia antes e hoje não vale ("*" = valia em todas)."""
+        before, now = old["symptoms"].get(value), symptom_cats(value)
+        if before is None or not now:
+            return []
+        if not before.categories:
+            return ["*"]
+        return [x for x in dict.fromkeys(before.categories + before.former_categories) if x not in now]
+
     def entries(kind: str) -> list[CatalogEntry]:
         active = [
             CatalogEntry(
@@ -134,6 +152,7 @@ def build_catalog(rows: list[dict[str, str]], codes_from: Catalog) -> Catalog:
                 label=label,
                 workstreams=_workstreams(streams[kind][value]) if kind in streams else [],
                 categories=symptom_cats(value) if kind == "symptoms" else [],
+                former_categories=former_cats(value) if kind == "symptoms" else [],
             )
             for value, label in labels[kind].items()
         ]
@@ -148,7 +167,12 @@ def build_catalog(rows: list[dict[str, str]], codes_from: Catalog) -> Catalog:
 
 
 def load_catalog(path: Path, codes_from: Catalog) -> Catalog:
-    """Cadastro da base em `path` (ver `build_catalog`)."""
+    """Cadastro da base em `path` (ver `build_catalog`), com os códigos das bases anteriores (pasta `anteriores/`).
+
+    As bases anteriores entram em ordem de nome do arquivo: comece o nome pela data (ex.: `2026-12-31.xlsx`).
+    """
+    for previous in sheets(path.parent / PREVIOUS).values():
+        codes_from = build_catalog(read_rows(previous), codes_from)
     return build_catalog(read_rows(path), codes_from)
 
 

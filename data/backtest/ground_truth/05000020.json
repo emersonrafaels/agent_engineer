@@ -1,0 +1,104 @@
+{
+  "ticket_id": "05000020",
+  "dataset": "backtest",
+  "service_template": "infiltration",
+  "defects": [
+    "does_not_match"
+  ],
+  "workstream": "SETA",
+  "moment": "execution",
+  "maintenance_type": "corrective",
+  "category": "waterproofing",
+  "symptom": "moisture_infiltration",
+  "before_applicable": true,
+  "quoted_value": 792.0,
+  "items": [
+    {
+      "n": 1,
+      "description": "Impermeabilização com manta líquida",
+      "unit": "m²",
+      "quantity": 4,
+      "unit_value": 68.0,
+      "total_value": 272.0,
+      "classification": "compliant",
+      "lpu_code": "IMP-001",
+      "reference_price": 68.0,
+      "findings": [],
+      "optional_findings": [],
+      "expected_quantity_max": null
+    },
+    {
+      "n": 2,
+      "description": "Recomposição de forro de gesso",
+      "unit": "m²",
+      "quantity": 4,
+      "unit_value": 95.0,
+      "total_value": 380.0,
+      "classification": "compliant",
+      "lpu_code": "IMP-002",
+      "reference_price": 95.0,
+      "findings": [],
+      "optional_findings": [],
+      "expected_quantity_max": null
+    },
+    {
+      "n": 3,
+      "description": "Pintura de forro em látex",
+      "unit": "m²",
+      "quantity": 4,
+      "unit_value": 35.0,
+      "total_value": 140.0,
+      "classification": "compliant",
+      "lpu_code": "PIN-002",
+      "reference_price": 35.0,
+      "findings": [],
+      "optional_findings": [],
+      "expected_quantity_max": null
+    }
+  ],
+  "attachments": {
+    "Orcamento_DEL-V0020.xlsx": {
+      "category": "quote_doc",
+      "moment": "undetermined",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Orçamento"
+    },
+    "IMG_20260702_081032.jpg": {
+      "category": "room_before_photo",
+      "moment": "before",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Forro com mancha de infiltração e mofo"
+    },
+    "IMG_20260705_095154.jpg": {
+      "category": "room_after_photo",
+      "moment": "after",
+      "matches_scope": true,
+      "readable": true,
+      "description": "Forro recomposto e pintado"
+    },
+    "IMG_20260706_172700.jpg": {
+      "category": "other",
+      "moment": "undetermined",
+      "matches_scope": false,
+      "readable": true,
+      "description": "Banheiro azulejado: outro ambiente"
+    }
+  },
+  "checklist_ok": true,
+  "missing": [],
+  "findings": [
+    "photo_mismatch"
+  ],
+  "optional": [],
+  "grades": {
+    "scope": 100,
+    "quote": 100,
+    "photos": 77
+  },
+  "score": 91,
+  "recommendation": "approve",
+  "confidence": "high",
+  "amount_at_issue": 0.0
+}

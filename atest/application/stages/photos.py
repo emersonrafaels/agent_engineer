@@ -115,6 +115,11 @@ class PhotoStage(AnalysisStage):
         modelo; a integridade (data EXIF e reaproveitamento) roda por regra de qualquer forma.
         """
         assert ctx.scope is not None
+        # Chamado sem nenhuma foto: nada a conferir aqui, e a falta delas não vira apontamento.
+        if getattr(ctx.ticket.data, "without_photos", False):
+            ctx.photos = []
+            ctx.photo_analysis = self.no_photos_analysis()
+            return
         # Fotos do chamado, sem as que são foto de documento (termo, relatório: vão para a etapa de documentos).
         ctx.photos = photos = self.ticket_photos(ctx.ticket, ctx.attachments)
         # Leitura pelo modelo (com novas tentativas e lotes menores se falhar); sem fotos, análise vazia.
@@ -421,6 +426,23 @@ class PhotoStage(AnalysisStage):
         """Imagens do chamado, sem as fotos de documentos (termo, relatório)."""
         docs = {a.name for a in attachments if a.category.value.endswith("_doc")}
         return [a for a in ticket.attachments if a.is_image and a.name not in docs]
+
+    @staticmethod
+    def no_photos_analysis() -> PhotoAnalysis:
+        """Chamado sem fotos que segue sem a validação de fotos: nada é afirmado e o parecer avisa."""
+        note = (
+            "O chamado veio sem fotos. O local, o antes e depois, as quantidades pelas fotos e o reaproveitamento de "
+            "fotos não foram conferidos."
+        )
+        return PhotoAnalysis(
+            photos=[],
+            has_before_photo=False,
+            done_justification="",
+            done_service=Match.UNDETERMINED,
+            items_without_photo=[],
+            quantity_checks=[],
+            notes=note,
+        )
 
     @staticmethod
     def empty_analysis() -> PhotoAnalysis:

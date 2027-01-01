@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000022",
+  "workstream": "SETA",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "electrical",
+  "symptom": "electrical_failure",
+  "branch": {
+    "code": "5310",
+    "name": "Salvador Pituba",
+    "environment": "backoffice"
+  },
+  "supplier": {
+    "name": "Fornecedor Eta Elétrica e Manutenção Ltda.",
+    "cnpj": "78.901.234/0001-56"
+  },
+  "requested_scope": "Substituir 5 tomadas danificadas no backoffice, uma com sinais de queima.",
+  "quoted_value": 315.0,
+  "dates": {
+    "opening": "2026-07-14",
+    "supplier_submission": "2026-07-16",
+    "manager_review": "2026-07-17",
+    "closing": "2026-08-07"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_ETA-V0022.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7588,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-16"
+    },
+    {
+      "file_name": "IMG_20260715_084827.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 119068,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-16"
+    },
+    {
+      "file_name": "IMG_20260715_094216.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 61163,
+      "sent_by": "supplier",
+      "data_upload": "2026-07-16"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-5310-0714",
+  "actual_decision": "approve"
+}

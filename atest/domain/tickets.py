@@ -50,7 +50,7 @@ class GroundTruth(BaseModel):
     missing: list[str]
     findings: list[str]
     optional: list[str] = []
-    grades: dict[str, int] | None = None
+    grades: dict[str, int | None] | None = None
     maintenance_type: str
     moment: str = "execution"
     before_applicable: bool = True

@@ -1,0 +1,65 @@
+{
+  "ticket_id": "05000018",
+  "workstream": "SISR",
+  "maintenance_type": "preventive",
+  "moment": "execution",
+  "category": "cctv_and_alarm",
+  "symptom": "preventive_maintenance",
+  "branch": {
+    "code": "0731",
+    "name": "Ag. Vila Prudente",
+    "environment": "agência inteira"
+  },
+  "supplier": {
+    "name": "Fornecedor Iota Segurança Eletrônica Ltda.",
+    "cnpj": "90.123.456/0001-78"
+  },
+  "requested_scope": "Preventiva semestral do sistema de segurança da agência: teste das 8 câmeras e dos sensores do alarme, com relatório.",
+  "quoted_value": 736.0,
+  "dates": {
+    "opening": "2026-06-11",
+    "supplier_submission": "2026-06-17",
+    "manager_review": "2026-06-18",
+    "closing": "2026-06-26"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_IOT-V0018.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7652,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-17"
+    },
+    {
+      "file_name": "IMG_20260616_081642.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 233702,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-17"
+    },
+    {
+      "file_name": "IMG_20260616_093225.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 99112,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-17"
+    },
+    {
+      "file_name": "IMG_20260617_190300.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 196641,
+      "sent_by": "supplier",
+      "data_upload": "2026-06-17"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-0731-0611",
+  "actual_decision": "approve"
+}

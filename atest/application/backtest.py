@@ -160,7 +160,7 @@ class BacktestRow(BaseModel):
     recommendation: Recommendation | None = None
     recommendation_reason: str = ""
     score: int | None = None
-    grades: dict[str, int] | None = None
+    grades: dict[str, int | None] | None = None
     confidence: str | None = None
     confidence_reducers: list[str] = Field(default_factory=list)
     amount_at_issue: float = 0.0
@@ -379,6 +379,7 @@ class BacktestReport(BaseModel):
     amount_at_issue_total: float = 0.0
     duplicates_flagged: int = 0
     reused_photos: int = 0
+    without_photos: int = Field(0, description="analisados sem a validação de fotos (o chamado não tem nenhuma)")
     cost_brl: float = 0.0
     ground_truth: Agreement = Field(default_factory=Agreement)
     actual_decision: Agreement = Field(default_factory=Agreement)
@@ -481,6 +482,7 @@ class BacktestReporter:
             amount_at_issue_total=round(sum(r.amount_at_issue for r in done), 2),
             duplicates_flagged=sum(bool(r.duplicates) for r in done),
             reused_photos=sum(r.reused_photo for r in done),
+            without_photos=sum(r.grades is not None and r.grades.get("photos") is None for r in done),
             cost_brl=round(sum(r.cost_brl for r in done), 4),
             ground_truth=self.agreement(done, "expected"),
             actual_decision=self.agreement(done, "actual"),

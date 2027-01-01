@@ -1,0 +1,58 @@
+{
+  "ticket_id": "05000026",
+  "workstream": "SISR",
+  "maintenance_type": "corrective",
+  "moment": "execution",
+  "category": "alarm",
+  "symptom": "false_alarm",
+  "branch": {
+    "code": "2468",
+    "name": "Porto Alegre Moinhos de Vento",
+    "environment": "tesouraria"
+  },
+  "supplier": {
+    "name": "Fornecedor Kappa Alarmes Ltda.",
+    "cnpj": "01.234.567/0001-89"
+  },
+  "requested_scope": "Sensor IVP da tesouraria com disparos falsos: substituir o sensor e testar a zona.",
+  "quoted_value": 530.0,
+  "dates": {
+    "opening": "2026-08-19",
+    "supplier_submission": "2026-08-23",
+    "manager_review": "2026-08-24",
+    "closing": "2026-09-25"
+  },
+  "status": "closed",
+  "origin": "dataset",
+  "dataset": "backtest",
+  "manager": {
+    "first_check": "forwarded",
+    "note": ""
+  },
+  "attachments": [
+    {
+      "file_name": "Orcamento_KAP-V0026.xlsx",
+      "content_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "size_bytes": 7617,
+      "sent_by": "supplier",
+      "data_upload": "2026-08-23"
+    },
+    {
+      "file_name": "IMG_20260822_081923.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 161463,
+      "sent_by": "supplier",
+      "data_upload": "2026-08-23"
+    },
+    {
+      "file_name": "IMG_20260823_190200.jpg",
+      "content_type": "image/jpeg",
+      "size_bytes": 198091,
+      "sent_by": "supplier",
+      "data_upload": "2026-08-23"
+    }
+  ],
+  "import_batch": "Backtest 2026 - 3 agências",
+  "external_ref": "BT26-2468-0819",
+  "actual_decision": "checklist_returned"
+}

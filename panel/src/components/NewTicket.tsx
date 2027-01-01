@@ -236,7 +236,7 @@ export function NewTicket({ config, close, created, imported, allowBatch = true 
             <div className="rounded-xl border border-dashed border-line p-4 md:col-span-6">
               <span className="flex items-center gap-1.5 font-medium">
                 Fotos e documentos <span className="text-[12px] font-normal text-muted">opcional · JPG, PNG, WEBP ou PDF</span>
-                <InfoTip text="Fotos do antes/depois e documentos de apoio. Sem fotos, a análise não consegue confirmar os itens do orçamento." label="Ajuda: fotos e documentos" size={13} />
+                <InfoTip text="Fotos do antes/depois e documentos de apoio. Sem nenhuma foto, a análise segue com as conferências que não dependem de imagem, a menos que o checklist exija fotos." label="Ajuda: fotos e documentos" size={13} />
               </span>
               <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" aria-label="Fotos e documentos" onChange={(e) => setAttachments([...(e.target.files ?? [])])} className={fileInput} />
               {attachments.length > 0 && (
