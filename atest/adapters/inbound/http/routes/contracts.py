@@ -33,7 +33,7 @@ def register(app: FastAPI, d: ApiDeps) -> None:
     )
 
     # ------------------------------------------------------------------ contratos dos fornecedores
-    contracts = ContractStore(cfg.contracts_dir)  # data/references/contracts, versionado no git
+    contracts = ContractStore(cfg.contracts_dir)  # data/references/contratos, versionado no git
 
     @app.exception_handler(ContractError)
     def contract_error(_: Request, e: ContractError) -> JSONResponse:
@@ -50,7 +50,7 @@ def register(app: FastAPI, d: ApiDeps) -> None:
         mode: Annotated[Mode, Form()] = Mode.API,
         authorization: Annotated[str | None, Header()] = None,
     ) -> Contract:
-        """Lê o PDF com o modelo e cria um rascunho para revisar (o PDF fica na pasta do contrato, em data/references/contracts)."""
+        """Lê o PDF com o modelo e cria um rascunho para revisar (o PDF fica na pasta do contrato, em data/references/contratos)."""
         user = admin_user(authorization)
         content = file.file.read()
         name = Path(file.filename or "contrato.pdf").name

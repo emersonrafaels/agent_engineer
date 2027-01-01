@@ -1,4 +1,4 @@
-"""Base de categorias, sintomas e locais (data/references/catalog/catalogo.xlsx ou catalogo.csv).
+"""Base de categorias, sintomas e locais (data/references/categorias/catalogo.xlsx ou catalogo.csv).
 
 A base é uma tabela plana, como sai do Salesforce: cada linha é uma combinação válida de
 esteira, categoria, sintoma e local (uma coluna cada, com os nomes como aparecem na tela). Dela sai o que é

@@ -463,7 +463,7 @@ class Ticket(DomainModel):
     origin: str = Field("dataset", description="dataset | upload (enviado pelo painel)")
     dataset: str = Field(
         "scenarios",
-        description="scenarios (cenários de teste e casos do deck) | validation | itau | casos | uploaded",
+        description="scenarios (cenários de teste e casos do deck) | validation | itau | casos | backtest | uploaded",
     )
     manager: ManagerReview = Field(default_factory=ManagerReview)
     attachments: list[AttachmentMeta] = Field(default_factory=list)
@@ -610,9 +610,11 @@ class BdiRate(DomainModel):
 
 
 class BdiAgency(DomainModel):
-    """Linha da tabela de agências do BDI: a região de cada agência."""
+    """Linha da base de agências: onde fica cada agência. A região escolhe o BDI."""
 
     branch: Branch
+    city: str = Field("", description="município; vazio = não informado na base")
+    state: str = Field("", description="UF; vazia = não informada na base")
     region: str = Field(min_length=1)
 
 

@@ -13,10 +13,12 @@ interface Props {
   openCase: (runId: string, ticket: string) => void;
   /** sub-aba Backtest ([ui.sections] backtest) */
   backtest?: boolean;
+  /** um lote foi cadastrado aqui: as outras telas recarregam a lista de chamados */
+  ticketsChanged?: () => void;
 }
 
 /** Validação em lote: roda um conjunto inteiro e mede o produto contra o gabarito, com a leitura de ciência de dados. */
-export function ValidationView({ config, openCase, backtest: showBacktest = true }: Props) {
+export function ValidationView({ config, openCase, ticketsChanged, backtest: showBacktest = true }: Props) {
   const [tabRaw, setTab] = useState<"gate" | "backtest">("gate");
   const tab = showBacktest ? tabRaw : "gate";
   const [datasets, setDatasets] = useState<Dataset[]>([]);
@@ -116,7 +118,7 @@ export function ValidationView({ config, openCase, backtest: showBacktest = true
         </div>}
       </div>
 
-      {tab === "backtest" ? <BacktestView config={config} openCase={openCase} /> : <>
+      {tab === "backtest" ? <BacktestView config={config} openCase={openCase} ticketsChanged={ticketsChanged} /> : <>
 
       <InfoBox id="validacao" title="Como ler esta tela">
         1. Configure e rode uma validação. 2. Veja se o <b>portão de qualidade</b> passou. 3. Clique na matriz de confusão ou num tipo de apontamento para filtrar os <b>casos divergentes</b> e abrir o parecer de cada um.

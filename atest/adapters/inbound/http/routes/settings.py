@@ -104,6 +104,7 @@ def register(app: FastAPI, d: ApiDeps) -> None:
             "itau": "Itaú",
             "casos": "Casos Itaú - Salesforce",
             "scenarios": "Cenários de teste (casos do deck e um por tipo de problema)",
+            "backtest": "Backtest 2026 (3 agências, jan a dez)",
             "uploaded": "Enviados pelo painel",
         }
         counts = DatasetCatalog(cfg).counts()

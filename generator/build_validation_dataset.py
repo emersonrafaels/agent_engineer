@@ -689,6 +689,7 @@ class ValidationGenerator:
         )  # (id, hash) de fotos de chamados já gerados
         self.photos_per_template: dict[str, list[tuple[str, Path, date]]] = {}
         self.seq = 0
+        self.price_range = (1.2, 1.6)  # defeito "price": preço cobrado ÷ preço LPU
 
     def index_existing(self) -> None:
         for base in (ROOT / "tickets", ROOT / "history"):
@@ -878,7 +879,7 @@ class ValidationGenerator:
             it[4]["qmax"] = qmax
         if "price" in defects:
             it = rnd.choice([x for x in items if x[1] != "vb"] or items)
-            it[3] = round(it[3] * rnd.uniform(1.2, 1.6), 2)
+            it[3] = round(it[3] * rnd.uniform(*self.price_range), 2)
             it[4]["findings"].append("price_above_reference")
         if "out_of_scope" in defects and m.out:
             d, un, qt, lpu = m.out

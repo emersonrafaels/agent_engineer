@@ -7,7 +7,7 @@ um registro.
 from __future__ import annotations
 
 import csv
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,7 @@ def _text(value: Any) -> str:
     return str(value).strip()
 
 
+HEADER_SCAN = 5  # linhas do topo onde o cabeçalho é procurado, quando a base pode ter mais de um
 SUFFIXES = (".xlsx", ".csv")  # na ordem de preferência quando os dois existem
 
 
@@ -42,17 +43,24 @@ def _xlsx_rows(path: Path) -> list[tuple[Any, ...]]:
         wb.close()
 
 
-def read_sheet(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+def read_sheet(
+    path: Path, header_score: Callable[[list[str]], int] | None = None
+) -> tuple[list[str], list[dict[str, str]]]:
     """Cabeçalho e linhas da planilha (.xlsx ou .csv), com os valores como texto (sem espaços nas pontas).
 
     Linhas inteiramente vazias são ignoradas; cada linha leva `_row`, o número dela na planilha (para mensagens de erro).
+
+    O cabeçalho é a 1ª linha. Com `header_score` (quantas colunas conhecidas a linha tem), é a linha de maior nota entre
+    as primeiras: serve para a base com um cabeçalho de grupos acima do cabeçalho das colunas.
     """
     rows = _csv_rows(path) if path.suffix.lower() == ".csv" else _xlsx_rows(path)
-    header = [_text(h) for h in (rows[0] if rows else ())]
+    top = [[_text(h) for h in r] for r in rows[: HEADER_SCAN if header_score else 1]]
+    at = max(range(len(top)), key=lambda i: header_score(top[i])) if header_score and top else 0  # empate: a de cima
+    header = top[at] if top else []
     while header and not header[-1]:
         header.pop()
     out = []
-    for n, values in enumerate(rows[1:], start=2):
+    for n, values in enumerate(rows[at + 1 :], start=at + 2):
         row = {h: _text(v) for h, v in zip(header, values) if h}
         if any(row.values()):
             out.append({**row, "_row": str(n)})

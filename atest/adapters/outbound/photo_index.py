@@ -3,7 +3,9 @@ detectar reaproveitamento."""
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -14,6 +16,7 @@ from atest.adapters.outbound.repository import load_ticket
 from atest.domain import Rubric
 
 DEFAULT_CROPS = [0.02, 0.05, 0.1]
+HASH_THREADS = min(4, os.cpu_count() or 1)  # abrir e reduzir a foto solta o GIL: threads aceleram o cache vazio
 
 
 @dataclass(frozen=True)
@@ -68,6 +71,7 @@ class PhotoIndex:
         self, tickets_folder: Path, only: Callable[[str, Path], bool] | None = None
     ) -> None:
         """Indexa as fotos dos chamados de uma pasta (todos, ou só os que `only` aceitar)."""
+        photos = []
         for p in sorted(tickets_folder.iterdir()):
             # Só subpastas que são chamados (têm ticket.json).
             if not (p / "ticket.json").exists():
@@ -75,19 +79,14 @@ class PhotoIndex:
             if only is not None and not only(p.name, tickets_folder):
                 continue
             ticket = load_ticket(p)
-            for a in ticket.attachments:
-                if a.is_image and a.path.exists():
-                    # Hashes da foto inteira e dos recortes + nível de detalhe (do cache, se a foto já foi vista).
-                    hashes, detail = self.cache.get(a.path, self.crops)
-                    self.records.append(
-                        IndexedPhoto(
-                            ticket.id,
-                            ticket.data.dates.supplier_submission,
-                            a.name,
-                            hashes,
-                            detail,
-                        )
-                    )
+            photos += [(ticket, a) for a in ticket.attachments if a.is_image and a.path.exists()]
+        # Hashes da foto inteira e dos recortes + nível de detalhe (do cache, se a foto já foi vista).
+        with ThreadPoolExecutor(HASH_THREADS) as pool:
+            found = pool.map(lambda x: self.cache.get(x[1].path, self.crops), photos)
+            for (ticket, a), (hashes, detail) in zip(photos, found, strict=True):
+                self.records.append(
+                    IndexedPhoto(ticket.id, ticket.data.dates.supplier_submission, a.name, hashes, detail)
+                )
 
     def search(
         self,

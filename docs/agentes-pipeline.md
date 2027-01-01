@@ -4,6 +4,7 @@ Este documento explica como as etapas da análise de um chamado (os "agentes") t
 O código está em [`atest/application/pipeline.py`](../atest/application/pipeline.py) (orquestrador),
 [`atest/application/analysis.py`](../atest/application/analysis.py) (contexto compartilhado e classe base) e
 [`atest/application/stages/`](../atest/application/stages/) (uma etapa por arquivo).
+Para testar cada etapa, veja [como-testar.md](como-testar.md).
 
 ## Resumo
 

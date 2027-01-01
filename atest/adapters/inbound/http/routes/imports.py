@@ -13,6 +13,14 @@ from fastapi.responses import JSONResponse, Response
 
 from atest.adapters.inbound.http.deps import ApiDeps
 from atest.adapters.inbound.http.run_manager import RunManager  # noqa: F401
+from atest.adapters.outbound.import_mapping import (
+    Inspection,
+    Mapping,
+    MappingInput,
+    inspect,
+    mapped_rows,
+    suggest,
+)
 from atest.adapters.outbound.repository import (
     load_ticket,
 )
@@ -22,7 +30,6 @@ from atest.adapters.outbound.ticket_import import (
     ImportReport,
     TicketInputError,
     manifest_template,
-    read_manifest,
 )
 from atest.application.telemetry import event
 
@@ -59,13 +66,38 @@ def register(app: FastAPI, d: ApiDeps) -> None:
         base_dir: Annotated[str, Form(max_length=500)] = "",
         batch: Annotated[str, Form(max_length=80)] = "",
     ) -> dict:
-        """Abre uma importação: guarda o manifesto e as opções numa área temporária; devolve o token."""
+        """Abre uma importação: guarda a planilha numa área temporária e propõe o de-para de colunas; devolve o token."""
         ui = manager.cfg_base.ui.run_bar
         ui_allows(ui.new_ticket and ui.batch_import, "Cadastrar chamados em lote")
         name = batch.strip() or f"Lote {datetime.now():%d/%m/%Y %H:%M}"
         token = staging.create(manifest.filename or "", manifest.file.read(), base_dir=base_dir, batch=name)
-        rows, unknown = read_manifest(staging.manifest(token))  # recusa já um manifesto ilegível
-        return {"token": token, "batch": name, "rows": len(rows), "unknown_columns": unknown}
+        try:
+            mapping, found = suggest(staging.manifest(token), writer().catalog)  # recusa já uma planilha ilegível
+            if not found.rows:
+                raise TicketInputError("A planilha não tem nenhuma linha de dados abaixo do cabeçalho.")
+        except TicketInputError:
+            staging.drop(token)
+            raise
+        staging.update(token, mapping=mapping.model_dump())
+        return {"token": token, "batch": name, **found.model_dump(mode="json")}
+
+    @app.put("/api/imports/{token}/mapping")
+    def import_mapping(token: str, body: MappingInput) -> Inspection:
+        """Troca o de-para (aba, linha do cabeçalho, coluna de cada campo, valores fixos) e confere os valores de novo."""
+        path, catalog = staging.manifest(token), writer().catalog
+        if body.columns is None:
+            mapping, found = suggest(path, catalog, body.sheet, body.header_row)
+        else:
+            current = Mapping.model_validate(staging.meta(token)["mapping"])
+            mapping = Mapping(
+                sheet=current.sheet if body.sheet is None else body.sheet,
+                header_row=body.header_row or current.header_row,
+                columns=body.columns,
+                fixed={f: v.strip() for f, v in body.fixed.items() if v.strip()},
+            )
+            found = inspect(path, catalog, mapping)
+        staging.update(token, mapping=mapping.model_dump())
+        return found
 
     @app.post("/api/imports/{token}/files")
     def import_files(
@@ -81,7 +113,7 @@ def register(app: FastAPI, d: ApiDeps) -> None:
 
     def import_plan(token: str):
         meta = staging.meta(token)
-        rows, unknown = read_manifest(staging.manifest(token))
+        rows, unknown = mapped_rows(staging.manifest(token), Mapping.model_validate(meta["mapping"]))
         base = meta.get("base_dir") or ""
         resolver = FileResolver(
             uploads=staging.uploads(token),

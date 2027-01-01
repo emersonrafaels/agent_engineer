@@ -484,7 +484,7 @@ export default function App() {
         </main>
       ) : view === "validation" && config ? (
         <main className="grade relative row-span-2 min-h-0 overflow-y-auto">
-          <ValidationView config={config} openCase={(ex, ch) => openRun(ex, ch)} backtest={ui.sections.backtest} />
+          <ValidationView config={config} openCase={(ex, ch) => openRun(ex, ch)} backtest={ui.sections.backtest} ticketsChanged={() => { void reloadTickets(); }} />
         </main>
       ) : <>
       <div data-tour="status" className="border-b border-line bg-sheet/70 px-6 py-2 text-sm" aria-live="polite">

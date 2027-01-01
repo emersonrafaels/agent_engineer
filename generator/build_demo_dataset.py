@@ -4,7 +4,7 @@
     python build_demo_dataset.py --limpar   # apaga ../dados antes
 
 Saída:
-    data/references/   referências versionadas: lpu/ (LPU por esteira) e contracts/ (contratos dos fornecedores)
+    data/references/   referências versionadas: lpu/ (LPU por esteira) e contratos/ (contratos dos fornecedores)
     data/tickets/<id>/ chamado.json (formato de extração do Salesforce) + anexos/
     data/history/<id>/ chamados antigos usados no índice de fotos (detecção de reaproveitamento)
     data/ground_truth/<id>.json  resposta esperada (rótulos de itens, fotos, checklist, score e recomendação)
@@ -418,7 +418,7 @@ if __name__ == "__main__":
     ap.add_argument("--clean", action="store_true")
     a = ap.parse_args()
     if a.clean:
-        # references/contracts (cadastrados no admin) não é gerado: fica fora da limpeza
+        # references/contratos (cadastrados no admin) não é gerado: fica fora da limpeza
         for sub in ("tickets", "history", "ground_truth", "references/lpu"):
             rmtree_retry(ROOT / sub)
     build_references()

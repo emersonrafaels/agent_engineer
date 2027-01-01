@@ -113,7 +113,7 @@ def load_settings(environment: str | None = None) -> Settings:
 
 
 def reference_catalog(cfg: Settings) -> Catalog:
-    """Cadastro visível: o da base data/references/catalog/catalogo.xlsx (ou .csv), com os códigos de config/catalog.toml.
+    """Cadastro visível: o da base data/references/categorias/catalogo.xlsx (ou .csv), com os códigos de config/catalog.toml.
 
     Sem a base (ex.: testes com referências numa pasta temporária), vale o cadastro do TOML.
     """

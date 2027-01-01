@@ -3,6 +3,7 @@
 Chamados      GET /api/tickets · GET /api/tickets/{id} · GET /api/tickets/{id}/attachments/{name}
               POST /api/tickets (upload) · DELETE /api/tickets/{id} (só enviados pelo painel)
               Lote: GET /api/imports/template · POST /api/imports · POST /api/imports/{token}/files ·
+              PUT /api/imports/{token}/mapping (de-para de colunas) ·
               POST /api/imports/{token}/plan · POST /api/imports/{token}/commit · DELETE /api/imports/{token}
               GET /api/tickets/{id}/history · GET /api/tickets/{id}/reuse · GET /api/spreadsheet-template
 Execuções     POST /api/runs · GET /api/runs · GET /api/runs/{id} · POST /api/runs/{id}/stop · POST /api/runs/{id}/resume

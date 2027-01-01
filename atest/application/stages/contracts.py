@@ -216,7 +216,7 @@ class ContractStage(AnalysisStage):
         """
         Args:
             *args, **kwargs: os de `AnalysisStage` (cfg, references, scorer).
-            store: contratos; None usa a porta `contracts` (por padrão, data/references/contracts).
+            store: contratos; None usa a porta `contracts` (por padrão, data/references/contratos).
         """
         super().__init__(*args, **kwargs)
         self.store = store or self.ports.contracts

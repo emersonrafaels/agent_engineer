@@ -1103,6 +1103,43 @@ export interface ImportRow {
   actual_decision: Recommendation | null;
 }
 
+/** Campo esperado no de-para: de onde vem e o que a conferência dos valores achou. */
+export interface ImportField {
+  name: string;
+  label: string;
+  help: string;
+  need: "required" | "one_of" | "recommended" | "optional";
+  column: number | null;
+  fixed: string | null;
+  match: "exact" | "similar" | "content" | "manual" | "none";
+  can_fix: boolean;
+  choices: string[];
+  filled: number;
+  invalid: number;
+  blocking: boolean;
+  examples: { line: number; value: string; reason: string }[];
+}
+
+/** Planilha do lote lida com o de-para atual. */
+export interface ImportInspection {
+  sheets: string[];
+  sheet: string;
+  header_row: number;
+  rows: number;
+  columns: { index: number; name: string; samples: string[]; filled: number }[];
+  fields: ImportField[];
+  missing: string[];
+  unknown_columns: string[];
+}
+
+/** Ajuste do de-para; sem `columns`, o servidor sugere de novo (trocou a aba ou o cabeçalho). */
+export interface ImportMappingInput {
+  sheet?: string;
+  header_row?: number;
+  columns?: Record<string, number>;
+  fixed?: Record<string, string>;
+}
+
 export interface ImportReport {
   token: string;
   batch: string;
@@ -1204,7 +1241,8 @@ export const api = {
   feedbackHistory: () => ask<FeedbackHistory>("/api/feedbacks"),
   sendTicket: (data: FormData) => ask<TicketSummary>("/api/tickets", { method: "POST", body: data }),
   deleteTicket: (id: string) => ask<void>(`/api/tickets/${id}`, { method: "DELETE" }),
-  importStart: (data: FormData) => ask<{ token: string; batch: string; rows: number; unknown_columns: string[] }>("/api/imports", { method: "POST", body: data }),
+  importStart: (data: FormData) => ask<ImportInspection & { token: string; batch: string }>("/api/imports", { method: "POST", body: data }),
+  importMapping: (token: string, m: ImportMappingInput) => ask<ImportInspection>(`/api/imports/${token}/mapping`, { method: "PUT", body: JSON.stringify(m) }),
   importFiles: (token: string, data: FormData) => ask<{ received: number; total: number }>(`/api/imports/${token}/files`, { method: "POST", body: data }),
   importPlan: (token: string) => ask<ImportReport>(`/api/imports/${token}/plan`, { method: "POST" }),
   importCommit: (token: string) => ask<ImportReport>(`/api/imports/${token}/commit?only_valid=true`, { method: "POST" }),
@@ -1453,7 +1491,7 @@ export interface ContractPrice {
   check: boolean;
 }
 export interface Contract {
-  /** "<chave>.v<NNN>": a pasta do contrato em data/references/contracts e o arquivo da versão */
+  /** "<chave>.v<NNN>": a pasta do contrato em data/references/contratos e o arquivo da versão */
   id: string;
   key: string;
   status: "draft" | "published";

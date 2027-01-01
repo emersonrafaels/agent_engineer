@@ -3,7 +3,8 @@
 Um chamado novo é uma pasta em data/tickets/<id>/ com ticket.json e a subpasta attachments/ (orçamento em Excel,
 fotos e documentos). `TicketWriter` valida os dados contra o cadastro, lê o orçamento e grava a pasta.
 
-Lote: a planilha-manifesto tem uma linha por chamado, com os dados do formulário e os CAMINHOS dos arquivos:
+Lote: a planilha-manifesto tem uma linha por chamado, com os dados do formulário e os CAMINHOS dos arquivos (os nomes das
+colunas podem ser outros: ver o de-para em `import_mapping`):
 
 - planilha_orcamento: o Excel de orçamento do chamado;
 - pasta_anexos: pasta com as fotos e documentos (JPG, PNG, WEBP, PDF). Se a coluna planilha_orcamento vier vazia e a
@@ -353,8 +354,47 @@ class ManifestRow:
         return str(v).strip()
 
 
+def read_sheets(path: Path, sheet: str | None = None, max_row: int | None = None) -> dict[str, list[list[Any]]]:
+    """Células do manifesto, por aba (Excel) ou em uma aba única sem nome (CSV com ";", "," ou tabulação).
+
+    Args:
+        path: arquivo enviado.
+        sheet: só esta aba (None = todas).
+        max_row: só as primeiras linhas (None = todas).
+
+    Raises:
+        TicketInputError: arquivo ilegível ou de tipo não aceito.
+    """
+    suffix = path.suffix.lower()
+    try:
+        if suffix in SPREADSHEET_TYPES:
+            wb = load_workbook(path, read_only=True, data_only=True)
+            try:
+                return {
+                    ws.title: [list(r) for r in ws.iter_rows(values_only=True, max_row=max_row)]
+                    for ws in wb.worksheets
+                    if sheet is None or ws.title == sheet
+                }
+            finally:
+                wb.close()
+        elif suffix in (".csv", ".txt"):
+            raw = path.read_bytes()
+            text = raw.decode("utf-8-sig") if _is_utf8(raw) else raw.decode("cp1252")
+            top = "\n".join(text.split("\n", 10)[:10])  # as primeiras linhas: um título acima do cabeçalho não engana
+            delimiter = max((";", ",", "\t"), key=top.count)
+            return {"": [list(r) for r in csv.reader(io.StringIO(text), delimiter=delimiter)][:max_row]}
+        else:
+            raise TicketInputError("O manifesto precisa ser Excel (.xlsx) ou CSV.")
+    except TicketInputError:
+        raise
+    except Exception as e:  # noqa: BLE001 — arquivo corrompido: a mensagem vai para a tela
+        raise TicketInputError(f"Não consegui ler o manifesto: {e}") from e
+
+
 def read_manifest(path: Path) -> tuple[list[ManifestRow], list[str]]:
-    """Lê o manifesto (Excel: aba "Chamados" ou a primeira; ou CSV com ";" ou ",").
+    """Lê um manifesto que já usa os nomes de coluna esperados (aba "Chamados" ou a primeira).
+
+    Para planilhas com outro layout, ver `import_mapping` (de-para de colunas).
 
     Returns:
         (linhas não vazias, colunas do cabeçalho não reconhecidas).
@@ -362,24 +402,8 @@ def read_manifest(path: Path) -> tuple[list[ManifestRow], list[str]]:
     Raises:
         TicketInputError: arquivo ilegível, sem cabeçalho reconhecível ou grande demais.
     """
-    suffix = path.suffix.lower()
-    try:
-        if suffix in SPREADSHEET_TYPES:
-            wb = load_workbook(path, read_only=True, data_only=True)
-            ws = wb["Chamados"] if "Chamados" in wb.sheetnames else wb.worksheets[0]
-            table = [list(r) for r in ws.iter_rows(values_only=True)]
-            wb.close()
-        elif suffix in (".csv", ".txt"):
-            raw = path.read_bytes()
-            text = raw.decode("utf-8-sig") if _is_utf8(raw) else raw.decode("cp1252")
-            dialect = ";" if text.split("\n", 1)[0].count(";") >= text.split("\n", 1)[0].count(",") else ","
-            table = [list(r) for r in csv.reader(io.StringIO(text), delimiter=dialect)]
-        else:
-            raise TicketInputError("O manifesto precisa ser Excel (.xlsx) ou CSV.")
-    except TicketInputError:
-        raise
-    except Exception as e:  # noqa: BLE001 — arquivo corrompido: a mensagem vai para a tela
-        raise TicketInputError(f"Não consegui ler o manifesto: {e}") from e
+    sheets = read_sheets(path)
+    table = sheets.get("Chamados") or next(iter(sheets.values()), [])
     # cabeçalho: a primeira linha com pelo menos duas colunas reconhecidas
     head_at = next((i for i, r in enumerate(table[:10]) if sum(norm(c) in ALIASES for c in r if c) >= 2), None)
     if head_at is None:
@@ -420,7 +444,10 @@ def parse_date(v: Any) -> date | None:
     if isinstance(v, date):
         return v
     if isinstance(v, int | float):
-        return date(1899, 12, 30) + timedelta(days=int(v))
+        try:
+            return date(1899, 12, 30) + timedelta(days=int(v))
+        except (OverflowError, ValueError) as e:  # número grande demais (ex.: a coluna do CNPJ no lugar da data)
+            raise ValueError(f"data '{v}' inválida: use dd/mm/aaaa") from e
     text = str(v).strip().split(" ")[0]
     for fmt in ("%d/%m/%Y", "%Y-%m-%d", "%d-%m-%Y", "%d/%m/%y", "%d.%m.%Y"):
         try:
@@ -428,6 +455,18 @@ def parse_date(v: Any) -> date | None:
         except ValueError:
             continue
     raise ValueError(f"data '{v}' inválida: use dd/mm/aaaa")
+
+
+def parse_ticket_date(v: Any) -> date | None:
+    """`parse_date` para datas de chamado: recusa também ano fora de 2000 a 2100 (número solto lido como data).
+
+    Raises:
+        ValueError: não é data, ou o ano não faz sentido.
+    """
+    d = parse_date(v)
+    if d and not 2000 <= d.year <= 2100:
+        raise ValueError(f"data '{v}' inválida: ano {d.year} fora do esperado")
+    return d
 
 
 def parse_bool(v: str) -> bool:
@@ -462,12 +501,43 @@ def parse_decision(v: str) -> Recommendation | None:
     raise ValueError(f"decisão real '{v}' não reconhecida (use Aprovar, Aprovar com ressalvas, Devolver ou Análise detalhada)")
 
 
-def _match_entry(entries: list[CatalogEntry], text: str) -> CatalogEntry | None:
+def parse_moment(v: str) -> Moment | None:
+    """Etapa da esteira; None = em branco ou não reconhecida."""
+    n = norm(v)
+    if any(k in n for k in ("ates", "exec")):
+        return Moment.EXECUTION
+    return Moment.QUOTE if any(k in n for k in ("orc", "aprov", "quote")) else None
+
+
+def parse_maintenance(v: str) -> MaintenanceType | None:
+    """Tipo de manutenção; None = em branco ou não reconhecido."""
+    n = norm(v)
+    if "prevent" in n:
+        return MaintenanceType.PREVENTIVE
+    return MaintenanceType.CORRECTIVE if "corret" in n or "correct" in n else None
+
+
+def match_entry(entries: list[CatalogEntry], text: str) -> CatalogEntry | None:
     n = norm(text)
     active = [e for e in entries if e.enabled]
     return next((e for e in active if e.value == text.strip()), None) or next(
         (e for e in active if n in (norm(e.value), norm(e.label))), None
     )
+
+
+def soft_problems(row: ManifestRow) -> list[str]:
+    """Valores que não impedem o cadastro, mas foram trocados pelo padrão ou parecem errados (viram avisos)."""
+    out: list[str] = []
+    t = row.text
+    if t("etapa") and parse_moment(t("etapa")) is None:
+        out.append(f"etapa '{t('etapa')}' não reconhecida: fica Aprovação de Orçamento")
+    if t("tipo_manutencao") and parse_maintenance(t("tipo_manutencao")) is None:
+        out.append(f"tipo de manutenção '{t('tipo_manutencao')}' não reconhecido: fica Corretiva")
+    if t("situacao") and norm(t("situacao")) not in STATUS_ALIASES:
+        out.append(f"situação '{t('situacao')}' não reconhecida: fica gravada como veio")
+    if t("cnpj_fornecedor") and len(re.sub(r"\D", "", t("cnpj_fornecedor"))) != 14:
+        out.append(f"CNPJ '{t('cnpj_fornecedor')}' não tem 14 dígitos")
+    return out
 
 
 def row_to_form(row: ManifestRow, catalog: Catalog, batch: str) -> TicketForm:
@@ -492,28 +562,28 @@ def row_to_form(row: ManifestRow, catalog: Catalog, batch: str) -> TicketForm:
             workstream = Workstream(ws_text)
         except ValueError:
             problems.append(f"esteira '{ws_text}' inválida (SETA ou SISR)")
-    moment = Moment.EXECUTION if any(k in norm(t("etapa")) for k in ("ates", "exec")) else Moment.QUOTE
-    maintenance = MaintenanceType.PREVENTIVE if "prevent" in norm(t("tipo_manutencao")) else MaintenanceType.CORRECTIVE
+    moment = parse_moment(t("etapa")) or Moment.QUOTE
+    maintenance = parse_maintenance(t("tipo_manutencao")) or MaintenanceType.CORRECTIVE
 
     category = symptom = environment = ""
     cat_text, sym_text = need("categoria", "categoria"), need("sintoma", "sintoma")
     if cat_text:
         cats = [e for e in catalog.categories if not workstream or not e.workstreams or workstream in e.workstreams]
-        cat = _match_entry(cats, cat_text)
+        cat = match_entry(cats, cat_text)
         if cat is None:
             problems.append(f"categoria '{cat_text}' não cadastrada{f' na esteira {workstream.value}' if workstream else ''}")
         else:
             category = cat.value
             if sym_text:
                 syms = [e for e in catalog.symptoms if not e.categories or cat.value in e.categories]
-                sym = _match_entry(syms, sym_text)
+                sym = match_entry(syms, sym_text)
                 if sym is None:
                     problems.append(f"sintoma '{sym_text}' não vale para a categoria {cat.label}")
                 else:
                     symptom = sym.value
     if loc_text := t("local"):
         locs = [e for e in catalog.locations if not workstream or not e.workstreams or workstream in e.workstreams]
-        loc = _match_entry(locs, loc_text)
+        loc = match_entry(locs, loc_text)
         if loc is None:
             problems.append(f"local '{loc_text}' não cadastrado")
         else:
@@ -523,11 +593,16 @@ def row_to_form(row: ManifestRow, catalog: Catalog, batch: str) -> TicketForm:
         problems.append("descrição do problema curta demais")
     if not t("agencia_nome") and not t("agencia_codigo"):
         problems.append("informe o nome da agência ou o número do ponto")
+    elif code := t("agencia_codigo"):
+        try:
+            Branch(code=code)
+        except ValidationError:
+            problems.append(f"número do ponto '{code}' inválido: use um número de 0 a 9999")
 
     dates: dict[str, date | None] = {}
     for col, label in (("data_abertura", "abertura"), ("data_envio_fornecedor", "envio"), ("data_encerramento", "encerramento")):
         try:
-            dates[col] = parse_date(row.values.get(col))
+            dates[col] = parse_ticket_date(row.values.get(col))
         except ValueError as e:
             problems.append(f"{label}: {e}")
             dates[col] = None
@@ -757,8 +832,14 @@ class BatchImporter:
                 ticket, quote = self.writer.build(form, "00000000", spreadsheet, attachments)
             except TicketInputError as e:
                 out.errors.append(str(e))
+                if not out.category_label:  # parou nos dados: confere já os arquivos, para mostrar tudo de uma vez
+                    try:
+                        self._files(mrow, resolver)
+                    except TicketInputError as e2:
+                        out.errors.append(str(e2))
                 continue
             out.ok = True
+            out.warnings += soft_problems(mrow)
             out.supplier = ticket.supplier.name
             out.quote_total, out.n_items = quote.total_value, len(quote.items)
             out.n_photos = sum(ATTACHMENT_TYPES[p.suffix.lower()].startswith("image/") for p in attachments)
@@ -878,6 +959,11 @@ class ImportStaging:
         meta = {"base_dir": base_dir.strip(), "batch": batch.strip(), "manifest_name": name, "created": time.time()}
         (folder / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
         return token
+
+    def update(self, token: str, **values: Any) -> None:
+        """Acrescenta opções ao meta.json da importação (ex.: o de-para de colunas escolhido)."""
+        meta = self.meta(token) | values
+        (self.folder(token) / "meta.json").write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
 
     def folder(self, token: str) -> Path:
         if not re.fullmatch(r"[0-9a-f]{16}", token) or not (self.root / token / "meta.json").exists():

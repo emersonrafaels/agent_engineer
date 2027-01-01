@@ -43,6 +43,7 @@ DATASET_LABELS = {
     "itau": "Itaú",
     "casos": "Casos Itaú - Salesforce",
     "scenarios": "Cenários de teste",
+    "backtest": "Backtest 2026 (3 agências, jan a dez)",
     "uploaded": "Enviados pelo painel",
 }
 

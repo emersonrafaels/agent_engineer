@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from openpyxl import Workbook
 
 from atest.adapters.outbound.bdi_reference import BdiReferenceError, parse_factor, read_agencies, read_rates
 from atest.domain import BdiAgency, BdiCheck, BdiRate, Branch, QuoteItem, find_bdi
@@ -62,7 +63,10 @@ def test_sheets_in_csv_with_portuguese_headers(cfg, tmp_path):
     folder.mkdir()
     (tmp_path / "agencias").mkdir()
     (folder / "bdi.csv").write_text("Região;Esteira;BDI\nNordeste;SETA;1,25\nNordeste;;125%\n", encoding="utf-8")
-    (tmp_path / "agencias" / "agencias.csv").write_text("Número do ponto;Agência;Região\n6104;Recife Boa Viagem;Nordeste\n", encoding="utf-8")
+    (tmp_path / "agencias" / "base_agencias.csv").write_text(
+        "Ponto;;Localização;;\ncd_ponto;Nome do Ponto;Município;UF;Região\n6104;Recife Boa Viagem;Recife;PE;Nordeste\n",
+        encoding="utf-8",
+    )
     ref = References(cfg.with_overrides(**{"paths.references": tmp_path}))
     assert ref.bdi(Branch(code="6104"), "SETA").factor == 1.25
     assert ref.bdi(Branch(name="Recife Boa Viagem"), "SISR").factor == 1.25
@@ -79,10 +83,32 @@ def test_sheet_errors_name_the_row(tmp_path):
     bad.write_text("regiao;bdi\nSul;0,15\n", encoding="utf-8")
     with pytest.raises(BdiReferenceError, match="abaixo de 1"):
         read_rates(bad)
-    agencies = tmp_path / "agencias.csv"
-    agencies.write_text("numero_do_ponto;agencia\n0418;Ag. Centro\n", encoding="utf-8")
-    with pytest.raises(BdiReferenceError, match="regiao"):
+    agencies = tmp_path / "base_agencias.csv"
+    agencies.write_text("Ponto;\ncd_ponto;nome do ponto\n0418;Ag. Centro\n", encoding="utf-8")
+    with pytest.raises(BdiReferenceError, match=r"faltam as colunas regiao \(veio cd_ponto"):
         read_agencies(agencies)
+    agencies.write_text("Ponto;;\ncd_ponto;nome do ponto;região\n0418;Ag. Centro;\n", encoding="utf-8")
+    with pytest.raises(BdiReferenceError, match="linha 3"):  # conta os dois cabeçalhos
+        read_agencies(agencies)
+
+
+@pytest.mark.parametrize("groups", [[], [["Ponto", None, None, "Localização", None, "Região"]]])
+def test_agencies_base_with_one_or_two_headers(cfg, tmp_path, groups):
+    """O cabeçalho das colunas é achado com ou sem o de grupos acima; coluna a mais não atrapalha."""
+    folder = tmp_path / "agencias"
+    folder.mkdir()
+    wb = Workbook()
+    for row in [
+        *groups,
+        ["CD_PONTO", "AGENCIA", "NOME DO PONTO", "MUNICIPIO", "UF", "REGIAO"],
+        [418, "outra coluna", "Ag. Centro", "São Paulo", "SP", "Sudeste"],
+    ]:
+        wb.active.append(row)
+    wb.save(folder / "BASE_AGÊNCIAS.xlsx")
+    agencies, _ = References(cfg.with_overrides(**{"paths.references": tmp_path})).bdi_table
+    assert agencies == [
+        BdiAgency(branch=Branch(code="0418", name="Ag. Centro"), city="São Paulo", state="SP", region="Sudeste")
+    ]
 
 
 def test_no_folder_means_no_bdi(cfg, tmp_path):
@@ -91,7 +117,7 @@ def test_no_folder_means_no_bdi(cfg, tmp_path):
 
 
 def test_every_agency_of_the_datasets_has_a_bdi(cfg, ref):
-    """Toda agência dos chamados de exemplo está em agencias/agencias.xlsx e a região tem BDI nas duas esteiras."""
+    """Toda agência dos chamados de exemplo está em agencias/base_agencias.xlsx e a região tem BDI nas duas esteiras."""
     missing = set()
     for folder in list_tickets(cfg.tickets_dir):
         t = json.loads((folder / "ticket.json").read_text(encoding="utf-8"))

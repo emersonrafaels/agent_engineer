@@ -1,6 +1,6 @@
 import {
   CalendarClock, ChevronDown, ChevronRight, CircleCheck, CircleX, ExternalLink, FileJson, FileSpreadsheet, GitCompare, History, Loader2, Pause, Play,
-  RotateCcw, Search,
+  RotateCcw, Search, Upload,
 } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
@@ -8,6 +8,8 @@ import {
   type BacktestReport, type BacktestRow, type BacktestSummary, type Recommendation, type Run, type TicketSummary,
 } from "../api";
 import { brl, brl4, FINDING_LABELS, pct, REC, STAGES } from "../format";
+import { uiOf } from "../uiConfig";
+import { BatchImport } from "./BatchImport";
 import { InfoBox } from "./ui/InfoBox";
 import { Card, Kpi, Meter } from "./ui/Panel";
 import { ProviderPicker, findChoice, initialProvider } from "./ui/ProviderPicker";
@@ -17,6 +19,19 @@ import { InfoTip, Tooltip } from "./ui/Tooltip";
 interface Props {
   config: AppSettings;
   openCase: (runId: string, ticket: string) => void;
+  ticketsChanged?: () => void;
+}
+
+/** Lote cadastrado, pronto para executar. */
+interface Lot {
+  name: string;
+  ids: string[];
+  from: string;
+  to: string;
+  decisions: number;
+  noGroundTruth: number;
+  /** última rodada só com os chamados do lote */
+  last: BacktestSummary | null;
 }
 
 const DEFAULTS: BacktestOptions = { chronological: true, same_day_parallel: true, universe: "all", point_in_time: true };
@@ -26,7 +41,7 @@ const dmy = (d: string | null | undefined) => (d ? d.split("-").reverse().join("
 const monthLabel = (m: string) => new Date(`${m}-01T12:00:00`).toLocaleDateString("pt-BR", { month: "short", year: "2-digit" });
 
 /** Backtest: reanalisa chamados já encerrados em ordem de abertura, como se o tempo andasse, e resume o que o Atest.AI teria decidido. */
-export function BacktestView({ config, openCase }: Props) {
+export function BacktestView({ config, openCase, ticketsChanged }: Props) {
   const [tickets, setTickets] = useState<TicketSummary[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [filters, setFilters] = useState({ dataset: "", batch: "", workstream: "", from: "", to: "", q: "" });
@@ -40,7 +55,11 @@ export function BacktestView({ config, openCase }: Props) {
   const [report, setReport] = useState<BacktestReport | null>(null);
   const [history, setHistory] = useState<BacktestSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [fromLot, setFromLot] = useState(false); // onde mostrar o erro: no cartão dos lotes ou no das configurações
+  const [importing, setImporting] = useState(false);
+  const [newLot, setNewLot] = useState<string | null>(null);
   const timer = useRef<number | null>(null);
+  const { new_ticket, batch_import } = uiOf(config).run_bar;
 
   const loadHistory = useCallback(() => api.backtests().then(setHistory).catch(() => undefined), []);
   useEffect(() => {
@@ -115,7 +134,22 @@ export function BacktestView({ config, openCase }: Props) {
   };
 
   const datasets = useMemo(() => [...new Set(tickets.map((t) => t.dataset))].sort(), [tickets]);
-  const batches = useMemo(() => [...new Set(tickets.map((t) => t.import_batch).filter(Boolean) as string[])].sort(), [tickets]);
+  const lots = useMemo<Lot[]>(() => {
+    const groups = new Map<string, TicketSummary[]>();
+    for (const t of tickets) if (t.import_batch) groups.set(t.import_batch, [...(groups.get(t.import_batch) ?? []), t]);
+    return [...groups].map(([name, list]) => {
+      const ids = list.map((t) => t.ticket_id);
+      const own = new Set(ids);
+      const dates = list.map((t) => t.opened_at).filter(Boolean).sort() as string[];
+      return {
+        name, ids, from: dates[0] ?? "", to: dates[dates.length - 1] ?? "",
+        decisions: list.filter((t) => t.actual_decision).length,
+        noGroundTruth: list.filter((t) => !t.expected).length,
+        last: history.find((h) => h.tickets.length === own.size && h.tickets.every((id) => own.has(id))) ?? null,
+      };
+    }).sort((a, b) => Number(b.name === newLot) - Number(a.name === newLot) || b.to.localeCompare(a.to));
+  }, [tickets, history, newLot]);
+  const batches = useMemo(() => lots.map((l) => l.name).sort(), [lots]);
   const visible = useMemo(() => {
     const q = filters.q.trim().toLowerCase();
     return tickets
@@ -137,14 +171,14 @@ export function BacktestView({ config, openCase }: Props) {
     return n;
   });
 
-  const run = async () => {
+  const run = async (ids: string[], title: string) => {
     setError(null);
     setReport(null);
     try {
       const choice = mode === "api" ? findChoice(config, provider) : null;
-      const name = label.trim() || `Backtest ${filters.batch || filters.dataset || ""} (${chosen.length})`.replace("  ", " ");
+      const name = label.trim() || `${/^backtest/i.test(title) ? title : `Backtest ${title}`} (${ids.length})`.replace("  ", " ");
       const ex = await api.run({
-        tickets: [...selected], mode, batch_mode: mode === "api" ? batchMode : "sync", phase: 2, simulated_noise: 0, refresh,
+        tickets: ids, mode, batch_mode: mode === "api" ? batchMode : "sync", phase: 2, simulated_noise: 0, refresh,
         label: choice ? `${name}, ${choice.label}` : name, backtest: options,
         ...(choice ? { provider: choice.id, main_model: choice.main, fast_model: choice.fast } : {}),
       });
@@ -154,6 +188,29 @@ export function BacktestView({ config, openCase }: Props) {
     } catch (e) {
       setError((e as Error).message);
     }
+  };
+
+  const pickLot = (name: string, ids: string[]) => {
+    setFilters({ dataset: "", batch: name, workstream: "", from: "", to: "", q: "" });
+    setSelected(new Set(ids));
+  };
+  const runLot = async (l: Lot) => {
+    setFromLot(true);
+    pickLot(l.name, l.ids);
+    await run(l.ids, l.name);
+    document.getElementById("bt-progress")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+  const lotImported = async (ids: string[], batch: string) => {
+    setImporting(false);
+    setError(null);
+    try {
+      setTickets(await api.tickets());
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setNewLot(batch);
+    pickLot(batch, ids);
+    ticketsChanged?.();
   };
 
   const running = execution?.status === "running";
@@ -172,6 +229,50 @@ export function BacktestView({ config, openCase }: Props) {
         abertos antes dele, e a checagem de <b>duplicidade na agência</b> e de <b>fotos reaproveitadas</b> enxerga só o que já existia naquela data.
         No fim, veja o que o Atest.AI teria decidido, mês a mês, e compare com o gabarito ou com a <b>decisão real</b> (coluna do lote importado).
       </InfoBox>
+
+      <Card title="Lotes cadastrados" sub={mode === "api"
+        ? <>Executar usa as configurações do passo 2: modelo por API ({findChoice(config, provider)?.label ?? "provedor"}), com custo no provedor.</>
+        : "Executar usa as configurações do passo 2: modo simulado, que só serve para chamados com gabarito."}
+        aside={new_ticket && batch_import && (
+          <button onClick={() => setImporting(true)} className="flex items-center gap-2 rounded-lg border border-blueprint px-4 py-2 text-sm font-semibold text-blueprint hover:bg-blueprint-soft">
+            <Upload size={16} /> Cadastrar lote
+          </button>
+        )}>
+        {lots.length ? (
+          <div className="-mx-5 max-h-[260px] overflow-auto">
+            <table className="w-full min-w-[720px] text-sm">
+              <thead className="sticky top-0 bg-sheet text-left text-[13px] text-muted">
+                <tr><th className="px-5 py-2 font-medium">Lote</th><th className="px-3 py-2 text-right font-medium">Chamados</th><th className="px-3 py-2 font-medium">Abertura</th><th className="px-3 py-2 font-medium">Decisão real</th><th className="px-3 py-2 font-medium">Última rodada</th><th className="px-5 py-2"><span className="sr-only">Ação</span></th></tr>
+              </thead>
+              <tbody className="tabular-nums">
+                {lots.map((l) => {
+                  const block = running ? "Já há um backtest rodando." : mode === "simulated" && l.noGroundTruth
+                    ? `${l.noGroundTruth} chamado(s) sem gabarito: escolha o modo Modelo (API) no passo 2.`
+                    : mode === "api" && !config.api_available ? "Nenhum provedor de modelo está configurado." : "";
+                  return (
+                    <tr key={l.name} className={`border-t border-line/70 ${l.name === newLot ? "bg-blueprint-soft/60" : ""}`}>
+                      <td className="px-5 py-2"><button onClick={() => pickLot(l.name, l.ids)} className="text-left font-medium hover:text-blueprint hover:underline">{l.name}</button>
+                        {l.name === newLot && !l.last && <div className="text-[12px] text-ok">cadastrado agora, pronto para executar</div>}</td>
+                      <td className="px-3 py-2 text-right">{l.ids.length}</td>
+                      <td className="px-3 py-2">{l.from ? `${dmy(l.from)} a ${dmy(l.to)}` : "—"}</td>
+                      <td className="px-3 py-2 text-muted">{l.decisions ? `${l.decisions} de ${l.ids.length}` : "sem"}</td>
+                      <td className="px-3 py-2">{l.last ? <button onClick={() => open(l.last!.id)} className="text-blueprint hover:underline">{new Date(l.last.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</button> : <span className="text-muted">ainda não executado</span>}</td>
+                      <td className="px-5 py-2 text-right">
+                        <button onClick={() => runLot(l)} disabled={!!block} title={block || undefined}
+                          className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md bg-blueprint px-3 py-1.5 font-semibold text-white hover:bg-[#1d44a0] disabled:opacity-50">
+                          <Play size={14} /> Executar lote
+                        </button>
+                        {block && !running && <div className="mt-1 text-[12px] text-warn">{block}</div>}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : <p className="text-sm text-muted">Nenhum lote ainda. Cadastre um a partir da sua planilha de chamados.</p>}
+        {error && fromLot && <p role="alert" className="mt-3 text-sm text-bad">{error}</p>}
+      </Card>
 
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <Card title={`1. Chamados (${selected.size} selecionados)`} sub="Filtre pelo lote importado, conjunto ou período de abertura e marque os chamados. A lista já está em ordem de abertura.">
@@ -270,17 +371,17 @@ export function BacktestView({ config, openCase }: Props) {
               <span className="mb-1 block font-medium">Nome da rodada <span className="text-[12px] font-normal text-muted">opcional</span></span>
               <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} placeholder="Ex.: SETA set–out/2026, régua v12" className={input} disabled={running} />
             </label>
-            <button onClick={run} disabled={running || !selected.size || (mode === "api" && !config.api_available)}
+            <button onClick={() => { setFromLot(false); void run([...selected], filters.batch || filters.dataset); }} disabled={running || !selected.size || (mode === "api" && !config.api_available)}
               className="flex w-full items-center justify-center gap-2 rounded-lg bg-blueprint px-5 py-2.5 font-semibold text-white transition-colors hover:bg-[#1d44a0] disabled:opacity-50">
               {running ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />} {running ? "Rodando o backtest…" : `Rodar backtest com ${selected.size} chamado(s)`}
             </button>
-            {error && <p className="text-sm text-bad">{error}</p>}
+            {error && !fromLot && <p className="text-sm text-bad">{error}</p>}
           </div>
         </Card>
       </section>
 
       {execution && (running || interrupted) && (
-        <section className={`rounded-xl border bg-sheet p-5 ${interrupted ? "border-warn/50" : "border-line"}`}>
+        <section id="bt-progress" className={`rounded-xl border bg-sheet p-5 ${interrupted ? "border-warn/50" : "border-line"}`}>
           <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-sm">
             <span className="flex items-center gap-2 font-medium"><CalendarClock size={16} className="text-blueprint" /> {execution.label || execution.id}
               {running && !execution.stopping && clock && execution.backtest?.chronological && <span className="font-normal text-muted">· analisando os abertos em {dmy(clock)}</span>}
@@ -313,6 +414,10 @@ export function BacktestView({ config, openCase }: Props) {
 
       {report && <Report key={report.run_id} r={report} history={history} openCase={openCase} />}
       {history.length > 0 && <HistoryList history={history} current={execution?.id ?? null} open={open} resume={resume} />}
+      {importing && (
+        <BatchImport config={config} close={() => setImporting(false)} imported={lotImported} doneLabel="Ver o lote"
+          doneHint={<>O lote está pronto. A análise só começa quando você clicar em <b>Executar lote</b>.</>} />
+      )}
     </div>
   );
 }

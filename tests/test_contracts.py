@@ -289,6 +289,6 @@ def test_admin_upload_review_publish_and_pdf(cfg, tmp_path):
     got = c.get(f"/api/contracts/pdf/{draft['pdf_sha']}")
     assert got.status_code == 200 and got.headers["content-type"] == "application/pdf" and got.content == pdf
     # tudo em arquivos versionáveis: uma pasta por contrato, um JSON por versão e o PDF ao lado
-    folder = refs / "contracts" / draft["key"]
+    folder = refs / "contratos" / draft["key"]
     assert sorted(p.name for p in folder.iterdir()) == sorted([f"{draft['pdf_sha'][:16]}.pdf", "v001.json"])
     assert not (cfg.contracts_dir / draft["key"]).exists()

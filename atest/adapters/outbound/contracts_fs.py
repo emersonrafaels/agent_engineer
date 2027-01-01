@@ -25,7 +25,7 @@ from atest.application.stages.contracts import (
 from atest.domain import Supplier
 
 # ============================================================================ armazenamento
-# data/references/contracts/<chave>/
+# data/references/contratos/<chave>/
 #     v001.json, v002.json …   uma versão por arquivo (rascunho ou publicada), versionadas no git
 #     <sha256[:16]>.pdf        o PDF de onde a versão foi extraída
 _PART = r"[a-z0-9][a-z0-9-]{0,80}"
